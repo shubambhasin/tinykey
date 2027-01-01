@@ -105,7 +105,7 @@ class VoiceTyping(
         try {
             // Before anything else on this thread: the library's own threads inherit its cores.
             val threads = TinyAsr.nativePinToBigCores().coerceIn(1, 4)
-            session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code)
+            session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
             audio.open()
 
             val check = if (alternatives.isEmpty()) null else LanguageCheck(listOf(language) + alternatives, threads)
@@ -122,21 +122,25 @@ class VoiceTyping(
                 }
                 mainThread.post { listener.onVoiceLevel(peak) }
 
+                val pushStarted = SystemClock.elapsedRealtime()
                 val events = TinyAsr.parseEvents(TinyAsr.nativePush(session, samples, count))
+                logIfSlow("recognizing 100 ms of audio", pushStarted)
                 if (events.any { it.hasWords }) {
                     lastSpeechAt = SystemClock.elapsedRealtime()
                     hasSpoken = true
                 }
                 deliver(events)
 
+                val checkStarted = SystemClock.elapsedRealtime()
                 val corrected = if (check != null && !check.isSettled) check.hear(samples, count, language) else null
+                logIfSlow("the language check", checkStarted)
                 if (corrected != null && check != null) {
                     // Start over in the right language and let it hear everything said so far.
                     TinyAsr.nativeDiscardSession(session)
                     session = 0L
                     language = corrected
                     mainThread.post { if (!abandoned.get()) listener.onVoiceLanguageCorrected(corrected) }
-                    session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code)
+                    session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
                     deliver(TinyAsr.parseEvents(TinyAsr.nativePush(session, check.heard, check.heardCount)))
                     lastSpeechAt = SystemClock.elapsedRealtime()
                 }
@@ -227,6 +231,12 @@ class VoiceTyping(
         }
     }
 
+    /** Notes a step that held recognition up. Only what took how long: never anything that was said. */
+    private fun logIfSlow(step: String, startedAt: Long) {
+        val took = SystemClock.elapsedRealtime() - startedAt
+        if (took >= SLOW_STEP_MS) Log.w(TAG, "$step took $took ms")
+    }
+
     private fun showMessage(text: Int) {
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     }
@@ -250,6 +260,15 @@ class VoiceTyping(
 
         // Dictation ends by itself: sooner once something was said (the speaker has finished), later when nothing
         // was (they may still be thinking).
+        // While a sentence is spoken the library reads all of it again every 0.3 s, which takes longer the longer the
+        // sentence gets; on a mid-range phone a long sentence then falls behind the speaker and the text stalls until
+        // the next pause. Its low-CPU mode does this half as often (measured: about half the work), so live text
+        // comes every 0.6 s. The beam stays at the library's default: a narrower one saves less and costs accuracy.
+        private const val BEAM = 0
+        private const val LOW_CPU = true
+        // A step that takes this long for 100 ms of audio is worth a line in the log.
+        private const val SLOW_STEP_MS = 300L
+
         private const val STOP_AFTER_SPEECH_MS = 5_000L
         private const val STOP_WITHOUT_SPEECH_MS = 8_000L
 

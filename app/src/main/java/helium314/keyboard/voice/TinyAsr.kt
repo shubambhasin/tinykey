@@ -34,7 +34,7 @@ object TinyAsr {
     @JvmStatic external fun nativePinToBigCores(): Int
     @JvmStatic external fun nativeLoad(modelPath: String, voiceDetectorPath: String, threads: Int): Long
     @JvmStatic external fun nativeFree(models: Long)
-    @JvmStatic external fun nativeStartSession(models: Long, languageCode: String): Long
+    @JvmStatic external fun nativeStartSession(models: Long, languageCode: String, beam: Int, lowCpu: Boolean): Long
     @JvmStatic external fun nativePush(session: Long, samples: FloatArray, count: Int): ByteArray?
     @JvmStatic external fun nativeFinishSession(session: Long): ByteArray?
     @JvmStatic external fun nativeDiscardSession(session: Long)

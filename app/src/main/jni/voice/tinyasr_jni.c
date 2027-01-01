@@ -73,12 +73,16 @@ JNIEXPORT void JNICALL VOICE(nativeFree)(JNIEnv *env, jclass type, jlong models)
     tinyasr_free((tinyasr_models *) (intptr_t) models);
 }
 
-JNIEXPORT jlong JNICALL VOICE(nativeStartSession)(JNIEnv *env, jclass type, jlong models, jstring languageCode) {
+/* beam: width of the full-context passes (0: the library's default, 4; 1: greedy, fastest). lowCpu: the library's
+ * lighter mode for slow phones. */
+JNIEXPORT jlong JNICALL VOICE(nativeStartSession)(JNIEnv *env, jclass type, jlong models, jstring languageCode,
+                                                  jint beam, jboolean lowCpu) {
     const char *language = (*env)->GetStringUTFChars(env, languageCode, NULL);
     if (language == NULL) return 0;   /* out of memory; the exception is pending */
     char error[512] = "";
     tinyasr_session *session =
-            tinyasr_session_new((tinyasr_models *) (intptr_t) models, language, NULL, 0, 0, error, sizeof error);
+            tinyasr_session_new((tinyasr_models *) (intptr_t) models, language, NULL, (uint32_t) beam, lowCpu ? 1 : 0, error,
+                                sizeof error);
     (*env)->ReleaseStringUTFChars(env, languageCode, language);
     if (session == NULL) throw_error(env, error[0] ? error : "could not start recognition");
     return (jlong) (intptr_t) session;
