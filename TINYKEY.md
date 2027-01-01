@@ -102,19 +102,22 @@ NDK itself once the SDK licences are accepted).
 
 ## Rebuilding the speech library
 
-`libtinyasr.a` comes from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), built with Rust:
+`libtinyasr.a` is [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) at the commit named in
+`tools/voice_library/TINYASR_COMMIT`, built with Rust. The copies in `app/src/main/jni/voice/prebuilt/` are what this
+script makes, with Rust 1.101.0:
 
 ```bash
-cargo build --release --features c-api --target aarch64-linux-android
+tools/voice_library/build_from_source.sh
 ```
 
-```bash
-cargo build --release --features c-api --target x86_64-linux-android
-```
+It fetches that commit, checks that the library's headers are the ones the JNI bridge was written against, and builds
+for `arm64-v8a` and `x86_64`. It needs cargo and the Rust standard library for the two targets
+(`rustup target add aarch64-linux-android x86_64-linux-android`); tinyasr has no dependencies and a static library
+needs no NDK linker. Local paths are kept out of the result, so two builds with the same Rust version are the same
+file, byte for byte: that was checked by building from two different folders.
 
-Copy `target/<target>/release/libtinyasr.a` to `app/src/main/jni/voice/prebuilt/arm64-v8a/` and `.../x86_64/`, and
-`include/tinyasr.h` to `app/src/main/jni/voice/`. A static library needs no NDK linker, only the Rust standard library
-for those targets.
+To move to a newer tinyasr: put its commit in `TINYASR_COMMIT`, copy its `include/tinyasr.h` and `include/tinylid.h`
+to `app/src/main/jni/voice/`, adapt `tinyasr_jni.c` if the API changed, and run the script.
 
 ## Updating the dictation languages
 
