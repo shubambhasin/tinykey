@@ -26,6 +26,8 @@ import kotlin.concurrent.thread
 class VoiceTyping(
     private val context: Context,
     private val listener: Listener,
+    /** How long a sentence may stay open before it is closed at the next pause; tests pass a short time. */
+    private val closeSentenceAfterMs: Long = CLOSE_SENTENCE_AFTER_MS,
     /** Makes the audio source of one dictation; tests pass recorded speech. */
     private val audioSource: () -> VoiceAudioSource = { MicrophoneSource(context) },
 ) {
@@ -104,6 +106,7 @@ class VoiceTyping(
         var session = 0L
         var language = startLanguage
         var capture: Capture? = null
+        var lastSeam = SentenceSeam()
         try {
             // Before anything else on this thread: the library's own threads inherit its cores.
             val threads = TinyAsr.nativePinToBigCores().coerceIn(1, 4)
@@ -118,13 +121,25 @@ class VoiceTyping(
             var heardSamples = 0L
             var lastSpeechAtSample = 0L
             var hasSpoken = false
+            // For closing a long sentence early: where the open sentence began (-1: none is open), how loud speech
+            // has been lately, and for how many chunks in a row it has been quiet.
+            val seam = SentenceSeam().also { lastSeam = it }
+            var openSinceSample = -1L
+            var loudness = 0f
+            var quietChunks = 0
             while (!abandoned.get()) {
                 // Once asked to stop, no more audio is taken, but what was already said is still written.
                 if (stopRequested.get()) capture.stop()
                 val chunk = capture.next() ?: break
                 val count = chunk.size
-                for (i in 0 until count) samples[i] = chunk[i] / 32768f
+                var peak = 0f
+                for (i in 0 until count) {
+                    samples[i] = chunk[i] / 32768f
+                    peak = maxOf(peak, kotlin.math.abs(samples[i]))
+                }
                 heardSamples += count
+                loudness = maxOf(loudness * LOUDNESS_DECAY, peak)
+                quietChunks = if (peak < maxOf(QUIET_FLOOR, loudness * QUIET_SHARE)) quietChunks + 1 else 0
 
                 val pushStarted = SystemClock.elapsedRealtime()
                 val events = TinyAsr.parseEvents(TinyAsr.nativePush(session, samples, count))
@@ -133,7 +148,12 @@ class VoiceTyping(
                     lastSpeechAtSample = heardSamples
                     hasSpoken = true
                 }
-                deliver(events)
+                for (event in events) {
+                    if (!event.hasWords) continue
+                    if (event is VoiceEvent.Commit) openSinceSample = -1L
+                    else if (openSinceSample < 0) openSinceSample = heardSamples
+                }
+                deliver(seam.continueWith(events))
 
                 val checkStarted = SystemClock.elapsedRealtime()
                 val corrected = if (check != null && !check.isSettled) check.hear(samples, count, language) else null
@@ -147,6 +167,29 @@ class VoiceTyping(
                     session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
                     deliver(TinyAsr.parseEvents(TinyAsr.nativePush(session, check.heard, check.heardCount)))
                     lastSpeechAtSample = heardSamples
+                    openSinceSample = -1L
+                }
+
+                // The recognizer works a whole open sentence out again every few seconds, which takes longer the
+                // longer it is: in unbroken speech the text froze for seconds on a mid-range phone. So a sentence
+                // that has been open for a while is closed at the next short pause between words, and recognition
+                // goes on in a fresh one; the seam makes the two read as one sentence.
+                val openForMs = if (openSinceSample < 0) 0 else (heardSamples - openSinceSample) * 1000 / TinyAsr.SAMPLE_RATE
+                val isGoodMoment = when {
+                    openForMs >= closeSentenceAfterMs * 3 -> true                 // no pause came: anywhere
+                    openForMs >= closeSentenceAfterMs * 2 -> quietChunks >= 1     // the shortest gap will do
+                    openForMs >= closeSentenceAfterMs -> quietChunks >= 2
+                    else -> false
+                }
+                if (isGoodMoment && check?.isSettled != false) {
+                    val closingStarted = SystemClock.elapsedRealtime()
+                    val closing = TinyAsr.parseEvents(TinyAsr.nativeFinishSession(session))
+                    session = 0L
+                    deliver(seam.close(closing))
+                    session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
+                    logIfSlow("closing a long sentence", closingStarted)
+                    openSinceSample = -1L
+                    quietChunks = 0
                 }
 
                 val quietForMs = (heardSamples - lastSpeechAtSample) * 1000 / TinyAsr.SAMPLE_RATE
@@ -167,7 +210,7 @@ class VoiceTyping(
             val finished = session
             runCatching {
                 if (finished != 0L && abandoned.get()) TinyAsr.nativeDiscardSession(finished)
-                else if (finished != 0L) deliver(TinyAsr.parseEvents(TinyAsr.nativeFinishSession(finished)))
+                else if (finished != 0L) deliver(lastSeam.continueWith(TinyAsr.parseEvents(TinyAsr.nativeFinishSession(finished))))
             }
             val endedIn = language
             mainThread.post {
@@ -313,6 +356,13 @@ class VoiceTyping(
         // 10 s sentence: passes of 0.3 to 2 s while speaking and up to 5 s at its end, so text arrives in bursts there.
         // Low-CPU mode makes fewer of those passes mid-sentence (4, not 6 or 7) for about the same total work; a
         // narrower beam changed nothing measurable, so it stays at the library's default.
+        // A sentence open for this long is closed at the next pause between words; see where it is used.
+        private const val CLOSE_SENTENCE_AFTER_MS = 6_000L
+        // A chunk is quiet when its peak is under this share of recent speech (which fades over a few seconds), or
+        // under the floor in any case.
+        private const val QUIET_SHARE = 0.12f
+        private const val QUIET_FLOOR = 0.008f
+        private const val LOUDNESS_DECAY = 0.985f
         private const val BEAM = 0
         private const val LOW_CPU = true
         // A step that takes this long for 100 ms of audio is worth a line in the log.

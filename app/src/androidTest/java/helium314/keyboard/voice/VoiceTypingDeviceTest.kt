@@ -83,9 +83,13 @@ class VoiceTypingDeviceTest {
         }
     }
 
-    private fun dictate(source: VoiceAudioSource, language: VoiceLanguage, alternatives: List<VoiceLanguage> = emptyList()): Heard {
+    private fun dictate(
+        source: VoiceAudioSource, language: VoiceLanguage, alternatives: List<VoiceLanguage> = emptyList(),
+        closeSentenceAfterMs: Long? = null,
+    ): Heard {
         val heard = Heard()
-        val voiceTyping = VoiceTyping(instrumentation.targetContext, heard) { source }
+        val voiceTyping = if (closeSentenceAfterMs == null) VoiceTyping(instrumentation.targetContext, heard) { source }
+            else VoiceTyping(instrumentation.targetContext, heard, closeSentenceAfterMs) { source }
         instrumentation.runOnMainSync { voiceTyping.start(language, alternatives) }
         assertTrue(heard.ended.await(90, TimeUnit.SECONDS), "dictation did not end by itself")
         instrumentation.waitForIdleSync()
@@ -100,6 +104,16 @@ class VoiceTypingDeviceTest {
         }
         assertTrue(heard.partials > 0, "no live text while speaking")
         assertTrue(heard.corrections.isEmpty())
+    }
+
+    /** With sentences closed after 1.5 s, the clip is cut in several places; it must still come out whole. */
+    @Test fun sentencesClosedEarlyLoseNoWordsAndShowNoSeams() {
+        val heard = dictate(Recording("english.pcm"), english, closeSentenceAfterMs = 1_500)
+        val text = heard.text.toString()
+        for (word in listOf("Hello", "quick", "speech", "weather", "Bangalore", "lovely", "tickets", "Mumbai", "Friday")) {
+            assertTrue(word in text, "\"$word\" is missing from: $text")
+        }
+        assertTrue("..." !in text && "…" !in text, "a cut shows in: $text")
     }
 
     @Test fun hindiSpokenWithTheEnglishKeyboardIsRedoneInHindi() {
