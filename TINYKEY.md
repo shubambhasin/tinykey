@@ -8,10 +8,14 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 
 ## What differs from HeliBoard
 
-- **Voice typing.** The mic key dictates inside the keyboard instead of switching to another voice keyboard. The
-  sentence being spoken appears underlined and updates live; a sound-level meter beside the mic shows it is listening.
-- **Languages.** Dictation follows the keyboard's language. English, Russian and Ukrainian share one model; Hindi,
-  Marathi and Urdu share another. Hindi is enabled by default and a globe key switches language.
+- **Voice typing.** The mic key dictates inside the keyboard instead of switching to another voice keyboard: tap to
+  start and stop, or hold to talk. The sentence being spoken appears underlined and updates live. A listening panel
+  covers the keys, and dictation ends by itself after 5 seconds of silence (8 if nothing was said).
+- **Languages.** Dictation starts in the keyboard's language. English, Russian and Ukrainian share one model; Hindi,
+  Marathi and Urdu share another. When several dictation languages are turned on as keyboards, tinylid listens to
+  the first seconds and dictation restarts in the right one, replaying what was said. Hindi is enabled by default.
+- **Voice commands.** "new line", "new paragraph", "delete that" and "stop listening", as whole utterances; the
+  phrases (English and Hindi) are in `voice/VoiceCommand.kt`.
 - **Look.** Separate rounded keys by default, in two new colour themes: Frost (light) and Graphite (dark).
 - **64-bit only.** The speech library is not built for 32-bit processors.
 
@@ -19,7 +23,7 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 
 | Path | What it holds |
 | --- | --- |
-| `app/src/main/java/helium314/keyboard/voice/` | Microphone capture, the recognition thread, text insertion, the level meter |
+| `app/src/main/java/helium314/keyboard/voice/` | Microphone capture, the recognition thread, language check, commands, text insertion, the listening panel |
 | `app/src/main/jni/voice/tinyasr_jni.c` | JNI bridge to the library |
 | `app/src/main/jni/voice/prebuilt/<abi>/libtinyasr.a` | The TinyASR library, prebuilt per processor type |
 | `app/src/main/assets/voice/` | The speech models and the voice-activity detector, unpacked |

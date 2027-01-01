@@ -1453,6 +1453,16 @@ public class LatinIME extends InputMethodService implements
         return mInputLogic.mConnection;
     }
 
+    /** The keyboard's whole view, which the listening panel is added to. */
+    public View getVoiceInputView() {
+        return mInputView;
+    }
+
+    /** The view holding the keys, which the listening panel covers. */
+    public View getVoiceKeyboardArea() {
+        return mKeyboardSwitcher.getWrapperView();
+    }
+
     /** Makes the word being typed final before dictation starts writing. */
     public void commitTypedWordForVoiceTyping() {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);

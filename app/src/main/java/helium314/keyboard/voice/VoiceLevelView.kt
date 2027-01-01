@@ -8,11 +8,19 @@ import android.graphics.RectF
 import android.view.View
 
 /**
- * A small sound-level meter shown beside the mic key while voice typing listens: bars that move with the voice,
- * newest on the right, so it is plain that the microphone is on and hearing something.
+ * A sound-level meter shown while voice typing listens: bars that move with the voice, newest on the right, so it is
+ * plain that the microphone is on and hearing something. Small beside the mic key, large in the listening panel.
  */
-class VoiceLevelView(context: Context, color: Int) : View(context) {
-    private val levels = FloatArray(BAR_COUNT)   // 0...1, oldest first
+class VoiceLevelView(
+    context: Context,
+    color: Int,
+    barCount: Int = 5,
+    private val barWidthDp: Float = 3f,
+    private val gapDp: Float = 3f,
+    /** How much of the view's height the loudest bar takes. */
+    private val fill: Float = 0.5f,
+) : View(context) {
+    private val levels = FloatArray(barCount)   // 0...1, oldest first
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     private val bar = RectF()
 
@@ -26,20 +34,16 @@ class VoiceLevelView(context: Context, color: Int) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val density = resources.displayMetrics.density
-        val barWidth = 3f * density
-        val gap = 3f * density
-        val tallest = height * 0.5f
-        val shortest = 3f * density   // a silent bar stays visible, as a dot
-        var left = (width - (BAR_COUNT * barWidth + (BAR_COUNT - 1) * gap)) / 2f
+        val barWidth = barWidthDp * density
+        val gap = gapDp * density
+        val tallest = height * fill
+        val shortest = barWidth   // a silent bar stays visible, as a dot
+        var left = (width - (levels.size * barWidth + (levels.size - 1) * gap)) / 2f
         for (level in levels) {
             val barHeight = shortest + (tallest - shortest) * level
             bar.set(left, (height - barHeight) / 2f, left + barWidth, (height + barHeight) / 2f)
             canvas.drawRoundRect(bar, barWidth / 2f, barWidth / 2f, paint)
             left += barWidth + gap
         }
-    }
-
-    private companion object {
-        const val BAR_COUNT = 5
     }
 }

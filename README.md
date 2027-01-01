@@ -21,10 +21,12 @@ Get the latest APK from [Releases](https://github.com/shubambhasin/tinykey/relea
 
 ## What TinyKey adds
 
-- **Offline voice typing.** The mic key dictates inside the keyboard. Words appear as you speak, with punctuation and
-  capital letters, and red bars beside the mic move with your voice while it listens.
-- **English and Hindi**, plus Russian, Ukrainian, Marathi and Urdu. Dictation follows the keyboard's language; the
-  globe key switches it. Hindi keeps English words in English when you mix the two.
+- **Offline voice typing.** Tap the mic, or hold it and talk. Words appear as you speak, with punctuation and capital
+  letters. A panel with a sound-level meter covers the keys while it listens, and it stops by itself when you pause.
+- **English and Hindi**, plus Russian, Ukrainian, Marathi and Urdu. Dictation starts in the keyboard's language and
+  switches by itself if you are clearly speaking another one you have turned on. Hindi keeps English words in English
+  when you mix the two.
+- **Voice commands.** Say "new line", "new paragraph", "delete that" or "stop listening" after a pause.
 - **A separate-key look** by default, in light (Frost) and dark (Graphite).
 
 ## What comes from HeliBoard

@@ -16,10 +16,16 @@ enum class VoiceLanguage(val code: String, val modelFile: String) {
     MARATHI("mr", "hi-mr-ur.tzf"),
     URDU("ur", "hi-mr-ur.tzf");
 
+    /** The language's name in itself, as on the space bar: "English", "हिन्दी". */
+    val displayName: String
+        get() = java.util.Locale(code).let { locale -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) } }
+
     companion object {
         /** The language spoken with a keyboard of this language; English when voice typing has no model for it. */
         fun forKeyboard(keyboardLanguage: String): VoiceLanguage =
             entries.firstOrNull { it.code == keyboardLanguage } ?: ENGLISH
+
+        fun ofCode(code: String): VoiceLanguage? = entries.firstOrNull { it.code == code }
     }
 }
 
@@ -56,6 +62,9 @@ object TinyAsr {
     @JvmStatic external fun nativeStartSession(models: Long, languageCode: String): Long
     @JvmStatic external fun nativePush(session: Long, samples: FloatArray, count: Int): ByteArray?
     @JvmStatic external fun nativeFinishSession(session: Long): ByteArray?
+    @JvmStatic external fun nativeDiscardSession(session: Long)
+    @JvmStatic external fun nativeLoadLanguageId(modelPath: String, voiceDetectorPath: String, threads: Int): Long
+    @JvmStatic external fun nativeDetectLanguage(languageId: Long, samples: FloatArray, count: Int, candidateCodes: String): String?
 
     /** The events in the library's JSON: commits and partials; end-of-turn markers carry no words and are dropped. */
     fun parseEvents(json: ByteArray?): List<VoiceEvent> {
@@ -98,6 +107,7 @@ object TinyAsr {
 class VoiceModelFiles(private val context: Context) {
     fun model(language: VoiceLanguage): File = stored(language.modelFile)
     val voiceDetector: File get() = stored("silero_vad.onnx")
+    val languageId: File get() = stored("tinylid.bin")
 
     private fun stored(name: String): File {
         val folder = File(context.filesDir, "voice").apply { mkdirs() }

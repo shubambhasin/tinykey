@@ -4,8 +4,10 @@
 #include <jni.h>
 #include <sched.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "tinyasr.h"
+#include "tinylid.h"
 
 #define VOICE(name) Java_helium314_keyboard_voice_TinyAsr_##name
 
@@ -93,4 +95,65 @@ JNIEXPORT jbyteArray JNICALL VOICE(nativeFinishSession)(JNIEnv *env, jclass type
     jbyteArray events = to_bytes(env, tinyasr_session_finish(s));
     tinyasr_session_free(s);
     return events;
+}
+
+/* Drops a session without asking for its last words: for when its text is being thrown away. */
+JNIEXPORT void JNICALL VOICE(nativeDiscardSession)(JNIEnv *env, jclass type, jlong session) {
+    tinyasr_session_free((tinyasr_session *) (intptr_t) session);
+}
+
+/* ---- Spoken language identification (tinylid, part of the same library) ---- */
+
+static int read_file(const char *path, uint8_t **bytes, size_t *length) {
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) return 0;
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    *bytes = size > 0 ? malloc((size_t) size) : NULL;
+    int ok = *bytes != NULL && fread(*bytes, 1, (size_t) size, file) == (size_t) size;
+    fclose(file);
+    if (!ok) {
+        free(*bytes);
+        *bytes = NULL;
+        return 0;
+    }
+    *length = (size_t) size;
+    return 1;
+}
+
+/* Loads tinylid.bin, with the voice detector so that it hears only speech. Returns 0 when a file cannot be used. */
+JNIEXPORT jlong JNICALL VOICE(nativeLoadLanguageId)(JNIEnv *env, jclass type, jstring modelPath,
+                                                    jstring voiceDetectorPath, jint threads) {
+    const char *model_path = (*env)->GetStringUTFChars(env, modelPath, NULL);
+    const char *voice_path = (*env)->GetStringUTFChars(env, voiceDetectorPath, NULL);
+    uint8_t *bytes = NULL, *voice = NULL;
+    size_t length = 0, voice_length = 0;
+    TinylidModel *model = NULL;
+    if (read_file(model_path, &bytes, &length)) model = tinylid_load(bytes, length);
+    if (model != NULL && read_file(voice_path, &voice, &voice_length)) tinylid_set_vad(model, voice, voice_length);
+    if (model != NULL && threads > 1) tinylid_set_threads(model, (uint32_t) threads);
+    free(bytes);   /* tinylid copies what it needs */
+    free(voice);
+    (*env)->ReleaseStringUTFChars(env, modelPath, model_path);
+    (*env)->ReleaseStringUTFChars(env, voiceDetectorPath, voice_path);
+    return (jlong) (intptr_t) model;
+}
+
+/* Which of the comma-separated candidate codes is spoken in the samples. Returns "code confidence" (confidence
+ * 0...1), or NULL when the samples hold no speech. */
+JNIEXPORT jstring JNICALL VOICE(nativeDetectLanguage)(JNIEnv *env, jclass type, jlong languageId,
+                                                      jfloatArray samples, jint count, jstring candidateCodes) {
+    const char *candidates = (*env)->GetStringUTFChars(env, candidateCodes, NULL);
+    jfloat *pcm = (*env)->GetFloatArrayElements(env, samples, NULL);
+    char code[32] = "";
+    float confidence = 0;
+    int found = tinylid_detect((TinylidModel *) (intptr_t) languageId, pcm, (size_t) count, candidates, code,
+                               sizeof code, &confidence);
+    (*env)->ReleaseFloatArrayElements(env, samples, pcm, JNI_ABORT);
+    (*env)->ReleaseStringUTFChars(env, candidateCodes, candidates);
+    if (found != 1) return NULL;
+    char result[64];
+    snprintf(result, sizeof result, "%s %.3f", code, confidence);
+    return (*env)->NewStringUTF(env, result);   /* language codes are plain ASCII */
 }

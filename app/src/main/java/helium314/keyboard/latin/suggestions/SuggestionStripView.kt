@@ -351,6 +351,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     override fun onLongClick(view: View): Boolean {
+        if (view.tag == ToolbarKey.VOICE) return true   // holding the mic is hold-to-talk (see holdToTalk)
         if (view.tag is ToolbarKey) {
             onLongClickToolbarKey(view)
             return true
@@ -503,12 +504,43 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     /** The sound-level meter beside the pinned mic key; it exists only while voice typing listens. */
     private var voiceLevelView: VoiceLevelView? = null
+    private var isVoiceListening = false
+
+    // Hold the mic key to talk: dictation starts once the key has been held for a moment and ends when it is let
+    // go. A plain tap still switches dictation on and off.
+    private var isHoldingToTalk = false
+    private val startHoldToTalk = Runnable {
+        isHoldingToTalk = true
+        if (!isVoiceListening) pressVoiceKey()
+    }
+    // A getter, not a stored value: the mic keys are set up in the init block above, before a value declared
+    // here would exist.
+    private val holdToTalk: OnTouchListener
+        @SuppressLint("ClickableViewAccessibility")   // a tap does the same for accessibility services
+        get() = OnTouchListener { _, event ->
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> if (!isVoiceListening) postDelayed(startHoldToTalk, HOLD_TO_TALK_AFTER_MS)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(startHoldToTalk)
+                if (isHoldingToTalk) {
+                    isHoldingToTalk = false
+                    if (isVoiceListening) pressVoiceKey()
+                    return@OnTouchListener true   // the release ends dictation; it is not also a tap
+                }
+            }
+        }
+        false
+    }
+
+    private fun pressVoiceKey() =
+        listener.onCodeInput(KeyCode.VOICE_INPUT, Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE, false)
 
     /**
      * While voice typing listens, the mic keys are red and a sound-level meter sits before the pinned one;
      * otherwise the keys have their usual colour and there is no meter.
      */
     fun setVoiceKeyListening(isListening: Boolean) {
+        isVoiceListening = isListening
         for (keys in listOf(toolbar, pinnedKeys)) {
             val key = keys.findViewWithTag<View>(ToolbarKey.VOICE) as? ImageButton ?: continue
             // The usual colour is set on the key's icon, so the red filter on the view has to be taken off again.
@@ -573,6 +605,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private fun setupKey(view: ImageButton, colors: Colors) {
         view.setOnClickListener(this)
         view.setOnLongClickListener(this)
+        if (view.tag == ToolbarKey.VOICE) view.setOnTouchListener(holdToTalk)
         (view.layoutParams as LinearLayout.LayoutParams).weight = 1f
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
         colors.setBackground(view, ColorType.STRIP_BACKGROUND)
@@ -580,6 +613,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     companion object {
         private const val VOICE_LISTENING_COLOR = 0xFFE23A3D.toInt()
+        private const val HOLD_TO_TALK_AFTER_MS = 350L
         @JvmField
         var DEBUG_SUGGESTIONS = false
         private const val DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.5f

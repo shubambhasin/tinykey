@@ -83,6 +83,9 @@
     <string name="welcome_try_title" translatable="false">Try voice typing</string>
     <string name="welcome_try_instruction" translatable="false">You\'re all set. Tap the box, then tap the mic above the keys and speak.</string>
     <string name="welcome_try_placeholder" translatable="false">Tap here and start talking</string>
+    <string name="voice_panel_listening" translatable="false">Listening · %s</string>
+    <string name="voice_panel_stop" translatable="false">Stop listening</string>
+    <string name="voice_panel_hint" translatable="false">Say “new line” or “delete that”. Stops by itself when you pause.</string>
     <string name="voice_typing_unsupported" translatable="false">Voice typing needs a 64-bit phone</string>
     <string name="voice_typing_failed" translatable="false">Voice typing stopped: the microphone or the speech model could not be used</string>
     <!-- App slogan-->
