@@ -81,7 +81,7 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
         importMessage = context.getString(R.string.voice_import_working)
         thread(name = "VoiceModelImport") {
             val installedFile = VoiceModelDownloads.importFile(context.applicationContext, uri, catalog)
-            val names = catalog.languages.filter { it.modelFile == installedFile }.joinToString(", ") { it.label }
+            val names = catalog.languages.filter { it.modelFile == installedFile }.joinToString(", ") { it.localizedLabel }
             importMessage = if (installedFile == null) context.getString(R.string.voice_import_rejected)
                 else context.getString(R.string.voice_import_done, names)
             deletions++
@@ -92,8 +92,8 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
     // Read in composition so that a finished download (which leaves `downloads`) or a delete refreshes the list.
     val installed = remember(downloads, deletions) { catalog.languages.filter(files::isInstalled).toSet() }
     val shown = catalog.languages
-        .filter { search.isBlank() || it.label.contains(search.trim(), ignoreCase = true) || it.displayName.contains(search.trim(), ignoreCase = true) }
-        .sortedWith(compareBy({ it.code != wantedCode }, { it !in installed }, { it.label }))
+        .filter { language -> search.isBlank() || listOf(language.localizedLabel, language.label, language.displayName).any { it.contains(search.trim(), ignoreCase = true) } }
+        .sortedWith(compareBy({ it.code != wantedCode }, { it !in installed }, { it.localizedLabel }))
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -161,7 +161,7 @@ private fun LanguageRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(language.label, style = MaterialTheme.typography.titleMedium)
+            Text(language.localizedLabel, style = MaterialTheme.typography.titleMedium)
             val status = when {
                 download is VoiceModelDownloads.State.Running -> stringResource(R.string.voice_language_downloading, (download.progress * 100).toInt())
                 download is VoiceModelDownloads.State.Failed -> stringResource(R.string.voice_language_failed)

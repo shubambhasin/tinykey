@@ -25,4 +25,13 @@ class VoiceCommandTest {
         assertNull(VoiceCommand.of("Please delete that file."))
         assertNull(VoiceCommand.of(""))
     }
+
+    @Test fun `the commands suggested for a language are ones it recognizes`() {
+        for (code in listOf("en", "hi")) {
+            val (first, second) = VoiceCommand.examplesFor(code)!!
+            assertEquals(VoiceCommand.NEW_LINE, VoiceCommand.of(first))
+            assertEquals(VoiceCommand.DELETE_THAT, VoiceCommand.of(second))
+        }
+        assertNull(VoiceCommand.examplesFor("es"))
+    }
 }

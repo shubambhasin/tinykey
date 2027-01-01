@@ -15,8 +15,8 @@ android {
         minSdk = 21
         targetSdk = 37
         // TinyKey's own version; the HeliBoard release it is based on is named in TINYKEY.md
-        versionCode = 7
-        versionName = "0.5.1"
+        versionCode = 8
+        versionName = "0.5.2"
         ndk {
             abiFilters.clear()
             // 64-bit only: the speech recognition library (voice typing) is not built for 32-bit processors

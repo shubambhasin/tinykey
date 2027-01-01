@@ -36,9 +36,12 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
   and is turned on by default on phones set to Hindi or to India. `event/HindiTransliterator.kt` looks each word up by a rough
   "skeleton" of its sounds in `assets/hi_translit.tsv`, so loose everyday spellings work, and converts unknown words
   by sound. `tools/hindi_translit/` builds that file and says where its data comes from.
-- **Setup screen.** Redesigned, and translated into 16 languages: its texts live in
-  `tools/translations/setup_screen.py`, which writes `res/values*/tinykey_setup.xml`. The translations have not
-  been reviewed by native speakers.
+- **Translations.** TinyKey's own texts are translated into 16 languages and kept apart from HeliBoard's string
+  files: the setup screen in `tools/translations/setup_screen.py` (writes `res/values*/tinykey_setup.xml`), and the
+  voice languages screen, listening panel, voice messages and problem report in
+  `tools/translations/voice_screens.py` (writes `tinykey_voice.xml`). Edit the texts in those scripts and run them.
+  The translations have not been reviewed by native speakers. Language names in the voice list come from the
+  phone, and the listening panel suggests voice commands only for languages that have them (English, Hindi).
 - **Look.** Separate rounded keys by default, in two new colour themes: Frost (light) and Graphite (dark).
 - **64-bit only.** The speech library is not built for 32-bit processors.
 

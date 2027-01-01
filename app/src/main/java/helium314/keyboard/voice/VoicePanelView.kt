@@ -22,6 +22,7 @@ class VoicePanelView(
     onStop: () -> Unit,
 ) : LinearLayout(context) {
     private val title = TextView(context)
+    private val hint = TextView(context)
     private val meter = VoiceLevelView(context, LISTENING_COLOR, barCount = 29, barWidthDp = 4f, gapDp = 4f, fill = 0.9f)
 
     init {
@@ -48,12 +49,11 @@ class VoicePanelView(
         }
         addView(stop, LayoutParams(dp(64), dp(64)).apply { topMargin = dp(8) })
 
-        val hint = TextView(context).apply {
+        hint.apply {
             setTextColor(textColor)
             alpha = 0.6f
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             gravity = Gravity.CENTER
-            setText(R.string.voice_panel_hint)
         }
         addView(hint, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
@@ -64,6 +64,10 @@ class VoicePanelView(
 
     fun setLanguage(language: VoiceLanguage) {
         title.text = context.getString(R.string.voice_panel_listening, language.displayName)
+        // Commands are only suggested where there are some: they are said in the language being dictated.
+        val commands = VoiceCommand.examplesFor(language.code)
+        hint.text = if (commands == null) context.getString(R.string.voice_panel_hint)
+            else context.getString(R.string.voice_panel_hint_commands, commands.first, commands.second)
     }
 
     fun setLevel(peak: Float) = meter.push(peak)

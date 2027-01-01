@@ -71,42 +71,8 @@
     <string name="subtype_hebrew_1452_2" translatable="false">%s (1452-2)</string>
 
     <string name="english_ime_name" translatable="false">TinyKey</string>
-    <!-- Voice typing (English only for now, so not yet in the translated string files) -->
+    <!-- Voice typing's texts are in tinykey_voice.xml, which is translated. -->
     <!-- The setup screen's texts are in tinykey_setup.xml, which is translated. -->
-    <string name="voice_panel_listening" translatable="false">Listening · %s</string>
-    <string name="voice_panel_stop" translatable="false">Stop listening</string>
-    <string name="voice_panel_hint" translatable="false">Say “new line” or “delete that”. Stops by itself when you pause.</string>
-    <string name="voice_languages_title" translatable="false">Voice typing languages</string>
-    <string name="voice_languages_summary" translatable="false">Download more languages to dictate in</string>
-    <string name="voice_languages_explanation" translatable="false">English, Russian and Ukrainian come with TinyKey. Other languages are downloaded once from Hugging Face, about 35 MB each, and then work offline. Downloading languages is the only thing TinyKey uses the internet for: what you say and type never leaves your phone.</string>
-    <string name="voice_languages_explanation_offline" translatable="false">English, Russian and Ukrainian come with TinyKey. This build has no internet permission, so Android guarantees it never connects to anything. To add a language, download its file (ending .tzf.gz) from huggingface.co/TelegramMessenger/TinyASR on any device and add it here.</string>
-    <string name="voice_internet_switch" translatable="false">Allow language downloads</string>
-    <string name="voice_internet_on" translatable="false">TinyKey goes online only when you press Download.</string>
-    <string name="voice_internet_off" translatable="false">TinyKey makes no connections at all.</string>
-    <string name="voice_import_button" translatable="false">Add from a file</string>
-    <string name="voice_import_working" translatable="false">Checking the file…</string>
-    <string name="voice_import_done" translatable="false">Added: %s</string>
-    <string name="voice_import_rejected" translatable="false">That is not a TinyKey voice language file.</string>
-    <string name="voice_languages_search" translatable="false">Search languages</string>
-    <string name="voice_language_download" translatable="false">Download</string>
-    <string name="voice_language_retry" translatable="false">Try again</string>
-    <string name="voice_language_delete" translatable="false">Remove</string>
-    <string name="voice_language_included" translatable="false">Comes with TinyKey</string>
-    <string name="voice_language_installed" translatable="false">On this phone</string>
-    <string name="voice_language_size" translatable="false">%d MB download</string>
-    <string name="voice_language_downloading" translatable="false">Downloading… %d%%</string>
-    <string name="voice_language_failed" translatable="false">The download didn\'t finish. Check your connection and try again.</string>
-    <string name="voice_language_needed" translatable="false">%s voice typing needs a one-time download</string>
-    <string name="voice_typing_in_call" translatable="false">Voice typing can\'t listen during a call</string>
-    <string name="voice_typing_microphone_taken" translatable="false">Voice typing stopped: another app is using the microphone</string>
-    <string name="problem_report_title" translatable="false">TinyKey had a problem</string>
-    <string name="problem_report_message" translatable="false">A report of it was saved on this phone. Nothing has been sent: TinyKey never sends anything about you or what you type. If you share the report, the problem can be fixed. It holds technical details of what the keyboard was doing, so have a look before you send it.</string>
-    <string name="problem_report_share" translatable="false">Share report</string>
-    <string name="problem_report_delete" translatable="false">Delete</string>
-    <string name="problem_report_later" translatable="false">Not now</string>
-    <string name="problem_report_subject" translatable="false">TinyKey problem report</string>
-    <string name="voice_typing_unsupported" translatable="false">Voice typing needs a 64-bit phone</string>
-    <string name="voice_typing_failed" translatable="false">Voice typing stopped: the microphone or the speech model could not be used</string>
     <!-- App slogan-->
     <string name="app_slogan" translatable="false">Offline voice typing keyboard, built on HeliBoard.</string>
 

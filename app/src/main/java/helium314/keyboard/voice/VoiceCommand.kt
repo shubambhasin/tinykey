@@ -12,6 +12,16 @@ enum class VoiceCommand(private vararg val phrases: String) {
     STOP_LISTENING("stop listening", "stop dictation", "सुनना बंद करो");
 
     companion object {
+        /**
+         * Two commands worth suggesting to someone dictating in [languageCode], in the words to say; null when
+         * that language has no commands yet. (A command has to be said in the language being dictated.)
+         */
+        fun examplesFor(languageCode: String): Pair<String, String>? = when (languageCode.substringBefore('-')) {
+            "en" -> "new line" to "delete that"
+            "hi" -> "नई लाइन" to "मिटा दो"
+            else -> null
+        }
+
         /** The command [utterance] is, or null when it is ordinary dictation. */
         fun of(utterance: String): VoiceCommand? {
             val said = utterance.trim().trimEnd('.', '!', '?', ',', '।').trim().lowercase()

@@ -14,6 +14,20 @@ data class VoiceLanguage(
     val label: String,
     val modelFile: String,
 ) {
+    /**
+     * The language's name in the language the phone is set to, for lists: "Hindi", "हिन्दी", "ヒンディー語". A variant
+     * keeps its English description, as in "Chinese (Simplified)".
+     */
+    val localizedLabel: String
+        get() {
+            val baseCode = code.substringBefore('-').substringBefore('_')
+            val name = Locale(baseCode).getDisplayLanguage(Locale.getDefault())
+            if (name.isEmpty() || name == baseCode) return label   // a language this phone has no name for
+            val variant = label.substringAfter(" (", "").removeSuffix(")")
+            val capitalized = name.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            return if (variant.isEmpty()) capitalized else "$capitalized ($variant)"
+        }
+
     /** The language's name in itself, as on the space bar: "English", "हिन्दी". */
     val displayName: String
         get() {
