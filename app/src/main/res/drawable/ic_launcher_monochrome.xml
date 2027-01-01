@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TinyKey launcher icon. Generated from art/launcher_icon; see the SVGs there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#000000" android:strokeWidth="4" android:pathData="M41,29h26a10,10 0 0 1 10,10v26a10,10 0 0 1 -10,10h-26a10,10 0 0 1 -10,-10v-26a10,10 0 0 1 10,-10z"/>
+    <path android:fillColor="#000000" android:pathData="M38.0,46.0h0.0a2.5,2.5 0 0 1 2.5,2.5v7.0a2.5,2.5 0 0 1 -2.5,2.5h-0.0a2.5,2.5 0 0 1 -2.5,-2.5v-7.0a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#000000" android:pathData="M46.0,39.0h0.0a2.5,2.5 0 0 1 2.5,2.5v21.0a2.5,2.5 0 0 1 -2.5,2.5h-0.0a2.5,2.5 0 0 1 -2.5,-2.5v-21.0a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#000000" android:pathData="M54.0,43.0h0.0a2.5,2.5 0 0 1 2.5,2.5v13.0a2.5,2.5 0 0 1 -2.5,2.5h-0.0a2.5,2.5 0 0 1 -2.5,-2.5v-13.0a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#000000" android:pathData="M62.0,36.0h0.0a2.5,2.5 0 0 1 2.5,2.5v27.0a2.5,2.5 0 0 1 -2.5,2.5h-0.0a2.5,2.5 0 0 1 -2.5,-2.5v-27.0a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#000000" android:pathData="M70.0,46.0h0.0a2.5,2.5 0 0 1 2.5,2.5v7.0a2.5,2.5 0 0 1 -2.5,2.5h-0.0a2.5,2.5 0 0 1 -2.5,-2.5v-7.0a2.5,2.5 0 0 1 2.5,-2.5z"/>
+</vector>
