@@ -27,6 +27,8 @@ Get the latest APK from [Releases](https://github.com/shubambhasin/tinykey/relea
   switches by itself if you are clearly speaking another one you have turned on. Hindi keeps English words in English
   when you mix the two.
 - **Voice commands.** Say "new line", "new paragraph", "delete that" or "stop listening" after a pause.
+- **Hindi in English letters.** On the Hindi keyboard, type "namaste" and get नमस्ते. Everyday spellings work the way
+  people write them: "nahi", "accha" or "acha", "kya haal hai".
 - **A separate-key look** by default, in light (Frost) and dark (Graphite).
 
 ## What comes from HeliBoard
@@ -62,6 +64,8 @@ TinyKey exists because of other people's work:
 - **[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)** by Telegram
   ([source](https://github.com/dkaraush/tinyasr)): the speech recognition library and models.
 - **[Silero VAD](https://github.com/snakers4/silero-vad)**: the voice activity detector used by TinyASR.
+- **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** by Hermit Dave (CC BY-SA 4.0): the Hindi word
+  counts behind transliteration typing.
 - The app icon is HeliBoard's, by [Fabian OvrWrt](https://github.com/FabianOvrWrt) with contributions from
   [The Eclectic Dyslexic](https://github.com/the-eclectic-dyslexic).
 

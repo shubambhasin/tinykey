@@ -31,6 +31,41 @@ object DebugFlags {
     }
 }
 
+/**
+ * Reports of things that went wrong, kept as files on the phone. The app has no internet access, so a report only
+ * leaves the phone if the user shares it from the settings.
+ */
+object CrashReports {
+    /** Records a failure the app recovered from, such as voice typing stopping on an error. */
+    fun write(context: Context, what: String, error: Throwable) {
+        val stackTrace = StringWriter()
+        error.printStackTrace(PrintWriter(stackTrace))
+        writeReportFile(context.applicationContext, """
+$what
+App version: ${BuildConfig.VERSION_NAME}
+Device: ${Build.BRAND} ${Build.DEVICE}, Android ${Build.VERSION.RELEASE}
+Stack trace:
+$stackTrace
+""")
+    }
+
+    internal fun writeReportFile(appContext: Context, text: String) {
+        try {
+            val dir = appContext.getExternalFilesDir(null)
+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Calendar.getInstance().time)
+            val crashReportFile = File(dir, "crash_report_$date.txt")
+            crashReportFile.appendText(text)
+        } catch (_: Exception) {
+            // can't write in external files dir, maybe device just booted and is still locked
+            // in this case there shouldn't be any sensitive data and we can put crash logs in unprotected files dir
+            val dir = DeviceProtectedUtils.getFilesDir(appContext) ?: return
+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Calendar.getInstance().time)
+            val crashReportFile = File(dir, "crash_report_unprotected_$date.txt")
+            crashReportFile.appendText(text)
+        }
+    }
+}
+
 // basically copied from StreetComplete
 private class CrashReportExceptionHandler(val appContext: Context) : Thread.UncaughtExceptionHandler {
     private var defaultUncaughtExceptionHandler: Thread.UncaughtExceptionHandler? = null
@@ -48,7 +83,7 @@ private class CrashReportExceptionHandler(val appContext: Context) : Thread.Unca
         val stackTrace = StringWriter()
 
         e.printStackTrace(PrintWriter(stackTrace))
-        writeCrashReportToFile("""
+        CrashReports.writeReportFile(appContext, """
 Thread: ${t.name}
 App version: ${BuildConfig.VERSION_NAME}
 Device: ${Build.BRAND} ${Build.DEVICE}, Android ${Build.VERSION.RELEASE}
@@ -59,21 +94,5 @@ Last log:
 ${Log.getLog(100).joinToString("\n")}
 """)
         defaultUncaughtExceptionHandler!!.uncaughtException(t, e)
-    }
-
-    private fun writeCrashReportToFile(text: String) {
-        try {
-            val dir = appContext.getExternalFilesDir(null)
-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Calendar.getInstance().time)
-            val crashReportFile = File(dir, "crash_report_$date.txt")
-            crashReportFile.appendText(text)
-        } catch (_: Exception) {
-            // can't write in external files dir, maybe device just booted and is still locked
-            // in this case there shouldn't be any sensitive data and we can put crash logs in unprotected files dir
-            val dir = DeviceProtectedUtils.getFilesDir(appContext) ?: return
-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Calendar.getInstance().time)
-            val crashReportFile = File(dir, "crash_report_unprotected_$date.txt")
-            crashReportFile.appendText(text)
-        }
     }
 }

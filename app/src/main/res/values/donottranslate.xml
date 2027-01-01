@@ -86,6 +86,14 @@
     <string name="voice_panel_listening" translatable="false">Listening · %s</string>
     <string name="voice_panel_stop" translatable="false">Stop listening</string>
     <string name="voice_panel_hint" translatable="false">Say “new line” or “delete that”. Stops by itself when you pause.</string>
+    <string name="voice_typing_in_call" translatable="false">Voice typing can\'t listen during a call</string>
+    <string name="voice_typing_microphone_taken" translatable="false">Voice typing stopped: another app is using the microphone</string>
+    <string name="problem_report_title" translatable="false">TinyKey had a problem</string>
+    <string name="problem_report_message" translatable="false">A report of it was saved on this phone. Nothing has been sent: TinyKey has no internet access. If you share the report, the problem can be fixed. It holds technical details of what the keyboard was doing, so have a look before you send it.</string>
+    <string name="problem_report_share" translatable="false">Share report</string>
+    <string name="problem_report_delete" translatable="false">Delete</string>
+    <string name="problem_report_later" translatable="false">Not now</string>
+    <string name="problem_report_subject" translatable="false">TinyKey problem report</string>
     <string name="voice_typing_unsupported" translatable="false">Voice typing needs a 64-bit phone</string>
     <string name="voice_typing_failed" translatable="false">Voice typing stopped: the microphone or the speech model could not be used</string>
     <!-- App slogan-->

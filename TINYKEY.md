@@ -16,6 +16,13 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
   the first seconds and dictation restarts in the right one, replaying what was said. Hindi is enabled by default.
 - **Voice commands.** "new line", "new paragraph", "delete that" and "stop listening", as whole utterances; the
   phrases (English and Hindi) are in `voice/VoiceCommand.kt`.
+- **Interruptions.** A call, or another app taking the microphone, ends dictation with a message saying why. A
+  recorder that dies (a headset unplugged) is reopened once. Other failures are saved as a report on the phone, which
+  the settings offer to share; the app cannot send anything itself.
+- **Hindi transliteration.** A Hindi keyboard with QWERTY keys (`CombiningRules=hi_translit`) that writes Devanagari,
+  and is the Hindi keyboard enabled by default. `event/HindiTransliterator.kt` looks each word up by a rough
+  "skeleton" of its sounds in `assets/hi_translit.tsv`, so loose everyday spellings work, and converts unknown words
+  by sound. `tools/hindi_translit/` builds that file and says where its data comes from.
 - **Look.** Separate rounded keys by default, in two new colour themes: Frost (light) and Graphite (dark).
 - **64-bit only.** The speech library is not built for 32-bit processors.
 
@@ -30,6 +37,39 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 
 The hooks into HeliBoard itself are small: `LatinIME.java` (mic key, cursor updates while dictating),
 `SuggestionStripView.kt` (mic colour and meter), `InputAttributes.java` (the mic key is always available).
+
+## Tests
+
+Unit tests, on the computer (voice commands, the library's JSON, Hindi transliteration):
+
+```bash
+./gradlew testDebugNoMinifyUnitTest --tests 'helium314.keyboard.voice.*' --tests 'helium314.keyboard.event.HindiTransliteratorTest'
+```
+
+Device tests (`app/src/androidTest`) run the real speech library on a phone or emulator with recorded speech in place
+of the microphone: English dictation, Hindi detected and redone when the English keyboard is up, the automatic stop,
+and losing the microphone. `./gradlew connectedDebugNoMinifyAndroidTest` does not work for them: HeliBoard shuts its
+process down when it starts while not enabled as a keyboard, which kills the test run. Install, enable, then run:
+
+```bash
+./gradlew assembleDebugNoMinify assembleDebugNoMinifyAndroidTest
+```
+
+```bash
+adb install -r -t app/build/outputs/apk/debugNoMinify/TinyKey_*-debugNoMinify.apk
+```
+
+```bash
+adb install -r -t app/build/outputs/apk/androidTest/debugNoMinify/app-debugNoMinify-androidTest.apk
+```
+
+```bash
+adb shell ime enable org.tinykey.keyboard.debug/helium314.keyboard.latin.LatinIME
+```
+
+```bash
+adb shell am instrument -w org.tinykey.keyboard.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
 
 ## Building
 

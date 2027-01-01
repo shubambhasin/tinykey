@@ -40,7 +40,6 @@ import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.ExecutorUtils
 import helium314.keyboard.latin.utils.GestureDataGatheringSettings
-import helium314.keyboard.latin.utils.IntentUtils
 import helium314.keyboard.latin.utils.JniUtils
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
@@ -51,11 +50,7 @@ import helium314.keyboard.settings.dialogs.NewDictionaryDialog
 import helium314.keyboard.settings.screens.gesturedata.END_DATE_EPOCH_MILLIS
 import helium314.keyboard.settings.screens.gesturedata.TWO_WEEKS_IN_MILLIS
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.io.BufferedOutputStream
 import java.io.File
-import java.io.FileInputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 // todo: with compose, app startup is slower and UI needs some "warmup" time to be snappy
 //  maybe baseline profiles help?
@@ -80,7 +75,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
             Settings.getInstance().loadSettings(this, resources.configuration.locale(), inputAttributes)
         }
         ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute { cleanUnusedMainDicts(this) }
-        crashReportFiles.value = findCrashReports(!BuildConfig.DEBUG && !DebugFlags.DEBUG_ENABLED)
+        // Every report is offered, not only in debug builds: it is the only way a problem can be passed on,
+        // since the app cannot send anything itself.
+        crashReportFiles.value = findCrashReports(false)
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         if (!UncachedInputMethodManagerUtils.isThisImeCurrent(this, imm))
             KeyboardIconsSet.instance.loadIcons(this) // otherwise we may crash when displaying toolbar keys
@@ -96,7 +93,6 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                 Surface {
                     val dictUri by dictUriFlow.collectAsState()
                     val crashReports by crashReportFiles.collectAsState()
-                    val crashFilePicker = filePicker { saveCrashReports(it) }
                     var showWelcomeWizard by rememberSaveable { mutableStateOf(
                         !UncachedInputMethodManagerUtils.isThisImeCurrent(this, imm)
                                 || !UncachedInputMethodManagerUtils.isThisImeEnabled(this, imm)
@@ -124,18 +120,24 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                         } else if (crashReports.isNotEmpty()) {
                             val ctx = LocalContext.current
                             ConfirmationDialog(
-                                cancelButtonText = "ignore",
+                                cancelButtonText = stringResource(R.string.problem_report_later),
                                 onDismissRequest = { crashReportFiles.value = emptyList() },
-                                neutralButtonText = "delete",
+                                neutralButtonText = stringResource(R.string.problem_report_delete),
                                 onNeutral = { crashReports.forEach { it.delete() }; crashReportFiles.value = emptyList() },
-                                confirmButtonText = "get",
+                                confirmButtonText = stringResource(R.string.problem_report_share),
                                 onConfirmed = {
-                                    val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
-                                        .setAction(Intent.ACTION_CREATE_DOCUMENT)
-                                        .putExtra(Intent.EXTRA_TITLE, "crash_reports.zip")
-                                    crashFilePicker.launch(intent)
+                                    // As text through the system's share sheet: the user picks the app and sees
+                                    // exactly what goes. The files are then removed from the phone.
+                                    val report = crashReports.joinToString("\n\n") { it.readText() }.take(MAX_SHARED_REPORT_LENGTH)
+                                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                        .putExtra(Intent.EXTRA_SUBJECT, ctx.getString(R.string.problem_report_subject))
+                                        .putExtra(Intent.EXTRA_TEXT, report)
+                                    ctx.startActivity(Intent.createChooser(send, null))
+                                    crashReports.forEach { it.delete() }
+                                    crashReportFiles.value = emptyList()
                                 },
-                                content = { Text("Crash report files found") },
+                                title = { Text(stringResource(R.string.problem_report_title)) },
+                                content = { Text(stringResource(R.string.problem_report_message)) },
                             )
                         } else if (JniUtils.sHaveGestureLib && System.currentTimeMillis() < END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS) {
                             GestureDataGatheringSettings.GestureDataPromotionReminderDialog()
@@ -204,30 +206,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         return allFiles.filter { it.name.startsWith("crash_report") }
     }
 
-    private fun saveCrashReports(uri: Uri) {
-        val files = findCrashReports(false)
-        if (files.isEmpty()) return
-        runCatching {
-            contentResolver.openOutputStream(uri)?.use {
-                val bos = BufferedOutputStream(it)
-                val z = ZipOutputStream(bos)
-                for (file in files) {
-                    val f = FileInputStream(file)
-                    z.putNextEntry(ZipEntry(file.name))
-                    FileUtils.copyStreamToOtherStream(f, z)
-                    f.close()
-                    z.closeEntry()
-                }
-                z.close()
-                bos.close()
-                for (file in files) {
-                    file.delete()
-                }
-            }
-        }
-    }
-
     companion object {
+        // Shared reports travel in an intent, which cannot carry much more than this.
+        private const val MAX_SHARED_REPORT_LENGTH = 60_000
         // public write so compose previews can show the screens
         // having it in a companion object is not ideal as it will stay in memory even after settings are closed
         // but it's small enough to not care

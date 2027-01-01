@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.voice
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import helium314.keyboard.latin.R
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Voice typing on a real device or emulator, with recorded speech in place of the microphone: the speech library,
+ * its models, the language check and the automatic stop, end to end.
+ *
+ * The clips (src/androidTest/assets, 16 kHz mono 16-bit) are synthetic voices saying:
+ * english.pcm  "Hello there. This is a quick test of on device speech recognition. The weather in Bangalore is lovely
+ *               today, and I would like to book two tickets to Mumbai for next Friday."
+ * hindi.pcm    "नमस्ते, आज बैंगलोर में मौसम बहुत अच्छा है और मुझे अगले शुक्रवार के लिए मुंबई के दो टिकट बुक करने हैं।"
+ */
+@RunWith(AndroidJUnit4::class)
+class VoiceTypingDeviceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    /** What one dictation told its listener. */
+    private class Heard : VoiceTyping.Listener {
+        val text = StringBuilder()
+        val corrections = mutableListOf<VoiceLanguage>()
+        var partials = 0
+        var endedIn: VoiceLanguage? = null
+        val ended = CountDownLatch(1)
+
+        override fun onVoiceTypingChanged(isListening: Boolean, language: VoiceLanguage) {
+            if (isListening) return
+            endedIn = language
+            ended.countDown()
+        }
+        override fun onVoiceLevel(peak: Float) = Unit
+        override fun onVoicePartial(text: String) { if (text.isNotEmpty()) partials++ }
+        override fun onVoiceCommit(text: String) { this.text.append(text).append(' ') }
+        override fun onVoiceLanguageCorrected(language: VoiceLanguage) {
+            corrections += language
+            text.setLength(0)   // what was written so far is withdrawn
+        }
+    }
+
+    /** Recorded speech, then silence for as long as it is read. The speech is not paced; the silence is. */
+    private inner class Recording(asset: String?) : VoiceAudioSource {
+        private val samples: ShortArray = if (asset == null) ShortArray(0) else {
+            val bytes = instrumentation.context.assets.open(asset).use { it.readBytes() }
+            ShortArray(bytes.size / 2).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }
+        }
+        private var position = 0
+        override val needsMicrophonePermission = false
+        override fun open() = Unit
+        override fun close() = Unit
+        override fun read(chunk: ShortArray): Int {
+            if (position >= samples.size) {
+                Thread.sleep(100)   // silence in real time, so the automatic stop is timed as it would be
+                chunk.fill(0)
+                return chunk.size
+            }
+            val count = minOf(chunk.size, samples.size - position)
+            samples.copyInto(chunk, 0, position, position + count)
+            position += count
+            return count
+        }
+    }
+
+    private fun dictate(source: VoiceAudioSource, language: VoiceLanguage, alternatives: List<VoiceLanguage> = emptyList()): Heard {
+        val heard = Heard()
+        val voiceTyping = VoiceTyping(instrumentation.targetContext, heard) { source }
+        instrumentation.runOnMainSync { voiceTyping.start(language, alternatives) }
+        assertTrue(heard.ended.await(90, TimeUnit.SECONDS), "dictation did not end by itself")
+        instrumentation.waitForIdleSync()
+        return heard
+    }
+
+    @Test fun englishSpeechIsWrittenAndDictationStopsByItself() {
+        val heard = dictate(Recording("english.pcm"), VoiceLanguage.ENGLISH)
+        val text = heard.text.toString()
+        for (word in listOf("weather", "Bangalore", "tickets", "Mumbai", "Friday")) {
+            assertTrue(word in text, "\"$word\" is missing from: $text")
+        }
+        assertTrue(heard.partials > 0, "no live text while speaking")
+        assertTrue(heard.corrections.isEmpty())
+    }
+
+    @Test fun hindiSpokenWithTheEnglishKeyboardIsRedoneInHindi() {
+        val heard = dictate(Recording("hindi.pcm"), VoiceLanguage.ENGLISH, alternatives = listOf(VoiceLanguage.HINDI))
+        assertEquals(listOf(VoiceLanguage.HINDI), heard.corrections)
+        assertEquals(VoiceLanguage.HINDI, heard.endedIn)
+        val text = heard.text.toString()
+        for (word in listOf("मौसम", "बहुत", "मुंबई")) assertTrue(word in text, "\"$word\" is missing from: $text")
+    }
+
+    @Test fun englishSpokenWithBothKeyboardsStaysEnglish() {
+        val heard = dictate(Recording("english.pcm"), VoiceLanguage.ENGLISH, alternatives = listOf(VoiceLanguage.HINDI))
+        assertTrue(heard.corrections.isEmpty(), "switched to ${heard.corrections}")
+        assertTrue("Mumbai" in heard.text.toString())
+    }
+
+    @Test fun silenceStopsDictationWithoutWritingAnything() {
+        val heard = dictate(Recording(null), VoiceLanguage.ENGLISH)
+        assertEquals("", heard.text.toString().trim())
+    }
+
+    @Test fun losingTheMicrophoneEndsDictationCleanly() {
+        val taken = object : VoiceAudioSource {
+            override val needsMicrophonePermission = false
+            override fun open() = Unit
+            override fun close() = Unit
+            override fun read(chunk: ShortArray): Int = throw VoiceInterrupted(R.string.voice_typing_microphone_taken)
+        }
+        val heard = dictate(taken, VoiceLanguage.ENGLISH)
+        assertEquals("", heard.text.toString())
+    }
+}

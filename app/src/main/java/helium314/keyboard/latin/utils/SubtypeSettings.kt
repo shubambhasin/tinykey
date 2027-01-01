@@ -232,7 +232,9 @@ object SubtypeSettings {
         }
         // Hindi is on from the start, beside the phone's own languages, so that switching to it (and dictating
         // in it) needs no trip to the settings.
-        val hindi = resourceSubtypesByLocale[Locale("hi")]?.firstOrNull()
+        // Of the Hindi keyboards, the one typed in Latin letters: it needs no new layout to be learned.
+        val hindiKeyboards = resourceSubtypesByLocale[Locale("hi")].orEmpty()
+        val hindi = hindiKeyboards.firstOrNull { it.extraValue.contains("hi_translit") } ?: hindiKeyboards.firstOrNull()
         if (hindi != null && systemSubtypes.none { it.locale().language == "hi" }) systemSubtypes.add(hindi)
         return systemSubtypes
     }

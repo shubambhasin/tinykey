@@ -480,6 +480,16 @@
         android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:hindi_phonetic,EmojiCapable"
         android:isAsciiCapable="false"
     />
+    <!-- Hindi typed in Latin letters and written in Devanagari (HindiTranslitCombiner). -->
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_hi_translit"
+        android:subtypeId="0x7a1b5e31"
+        android:imeSubtypeLocale="hi"
+        android:languageTag="hi"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:qwerty,CombiningRules=hi_translit,EmojiCapable"
+        android:isAsciiCapable="true"
+    />
     <!-- This Hinglish keyboard is a preliminary layout.
            This isn't based on the final specification.
            Was disabled because there is no LM yet, and this layout does not offer anything different. -->

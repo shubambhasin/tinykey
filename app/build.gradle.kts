@@ -15,15 +15,18 @@ android {
         minSdk = 21
         targetSdk = 37
         // TinyKey's own version; the HeliBoard release it is based on is named in TINYKEY.md
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
         ndk {
             abiFilters.clear()
             // 64-bit only: the speech recognition library (voice typing) is not built for 32-bit processors
             abiFilters.addAll(listOf("arm64-v8a", "x86_64"))
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Tests that run on a device (src/androidTest) use the build that is not minified, so names stay readable.
+    testBuildType = "debugNoMinify"
 
     // Release signing: keystore.properties (not in git) names the keystore and its passwords.
     // Without that file a release build is left unsigned, as in HeliBoard.
@@ -164,4 +167,9 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test:runner:1.7.0")
     testImplementation("androidx.test:core:1.7.0")
+    // Android's JSON classes, which plain unit tests otherwise get only as stubs (TinyAsrEventsTest)
+    testImplementation("org.json:json:20250517")
+    androidTestImplementation(kotlin("test"))
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }

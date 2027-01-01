@@ -2,19 +2,16 @@
 package helium314.keyboard.voice
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.define.CrashReports
 import helium314.keyboard.latin.utils.Log
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -25,7 +22,12 @@ import kotlin.concurrent.thread
  *
  * Dictation ends when [stop] is called, or by itself after a stretch of silence.
  */
-class VoiceTyping(private val context: Context, private val listener: Listener) {
+class VoiceTyping(
+    private val context: Context,
+    private val listener: Listener,
+    /** Makes the audio source of one dictation; tests pass recorded speech. */
+    private val audioSource: () -> VoiceAudioSource = { MicrophoneSource(context) },
+) {
 
     /** Called on the main thread. */
     interface Listener {
@@ -61,13 +63,15 @@ class VoiceTyping(private val context: Context, private val listener: Listener) 
     fun start(language: VoiceLanguage, alternatives: List<VoiceLanguage>) {
         if (isListening) return
         if (!TinyAsr.isAvailable) return showMessage(R.string.voice_typing_unsupported)
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        val audio = audioSource()
+        val isAllowed = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (audio.needsMicrophonePermission && !isAllowed) {
             // A keyboard cannot show the system's permission dialog itself; an activity of the app does.
             context.startActivity(Intent(context, VoicePermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
         stopRequested.set(false)
-        worker = thread(name = "VoiceTyping") { listenAndRecognize(language, alternatives) }
+        worker = thread(name = "VoiceTyping") { listenAndRecognize(audio, language, alternatives) }
         listener.onVoiceTypingChanged(true, language)
     }
 
@@ -76,16 +80,14 @@ class VoiceTyping(private val context: Context, private val listener: Listener) 
         stopRequested.set(true)
     }
 
-    private fun listenAndRecognize(startLanguage: VoiceLanguage, alternatives: List<VoiceLanguage>) {
-        var recorder: AudioRecord? = null
+    private fun listenAndRecognize(audio: VoiceAudioSource, startLanguage: VoiceLanguage, alternatives: List<VoiceLanguage>) {
         var session = 0L
         var language = startLanguage
         try {
             // Before anything else on this thread: the library's own threads inherit its cores.
             val threads = TinyAsr.nativePinToBigCores().coerceIn(1, 4)
             session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code)
-            recorder = openMicrophone()
-            recorder.startRecording()
+            audio.open()
 
             val check = if (alternatives.isEmpty()) null else LanguageCheck(listOf(language) + alternatives, threads)
             val chunk = ShortArray(TinyAsr.SAMPLE_RATE / 10)   // 100 ms
@@ -93,8 +95,7 @@ class VoiceTyping(private val context: Context, private val listener: Listener) 
             var lastSpeechAt = SystemClock.elapsedRealtime()
             var hasSpoken = false
             while (!stopRequested.get()) {
-                val count = recorder.read(chunk, 0, chunk.size)
-                if (count < 0) error("the microphone stopped (code $count)")
+                val count = audio.read(chunk)
                 var peak = 0f
                 for (i in 0 until count) {
                     samples[i] = chunk[i] / 32768f
@@ -124,14 +125,16 @@ class VoiceTyping(private val context: Context, private val listener: Listener) 
                 val quietFor = SystemClock.elapsedRealtime() - lastSpeechAt
                 if (quietFor > (if (hasSpoken) STOP_AFTER_SPEECH_MS else STOP_WITHOUT_SPEECH_MS)) break
             }
+        } catch (e: VoiceInterrupted) {
+            // A call, or another app taking the microphone: say why dictation ended; nothing is wrong.
+            mainThread.post { showMessage(e.messageResource) }
         } catch (e: Exception) {
             Log.e(TAG, "voice typing failed", e)
+            // Kept on the phone; the app's settings offer to share it (it cannot send anything itself).
+            CrashReports.write(context, "Voice typing failed", e)
             mainThread.post { showMessage(R.string.voice_typing_failed) }
         } finally {
-            recorder?.let {
-                runCatching { it.stop() }
-                it.release()
-            }
+            runCatching { audio.close() }
             if (session != 0L) deliver(TinyAsr.parseEvents(TinyAsr.nativeFinishSession(session)))
             val endedIn = language
             mainThread.post {
@@ -197,19 +200,6 @@ class VoiceTyping(private val context: Context, private val listener: Listener) 
             val (code, confidence) = answer.split(' ')
             return VoiceLanguage.ofCode(code)?.let { it to confidence.toFloat() }
         }
-    }
-
-    @SuppressLint("MissingPermission")   // checked in start()
-    private fun openMicrophone(): AudioRecord {
-        val channel = AudioFormat.CHANNEL_IN_MONO
-        val encoding = AudioFormat.ENCODING_PCM_16BIT
-        val smallest = AudioRecord.getMinBufferSize(TinyAsr.SAMPLE_RATE, channel, encoding)
-        // Four seconds of audio (two bytes a sample): nothing is lost while a language check or a model load keeps
-        // this thread from reading.
-        val buffer = maxOf(smallest, TinyAsr.SAMPLE_RATE * 2 * 4)
-        val recorder = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, TinyAsr.SAMPLE_RATE, channel, encoding, buffer)
-        check(recorder.state == AudioRecord.STATE_INITIALIZED) { "the microphone is not available" }
-        return recorder
     }
 
     private fun showMessage(text: Int) {
