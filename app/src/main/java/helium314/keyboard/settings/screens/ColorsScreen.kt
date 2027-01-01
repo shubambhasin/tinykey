@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -176,6 +177,7 @@ fun ColorsScreen(
             if (colorSetting == null)
                 Text( // not a colorSetting, but still best done as part of the list
                     stringResource(R.string.all_colors_warning),
+                    modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -183,13 +185,14 @@ fun ColorsScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .fillMaxWidth()
                         .clickable { chosenColorString = Json.encodeToString(colorSetting) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Spacer(
                         modifier = Modifier
                             .background(Color(colorSetting.displayColor()), shape = CircleShape)
-                            .size(50.dp)
+                            .size(44.dp)
                     )
                     Column(Modifier
                         .weight(1f)

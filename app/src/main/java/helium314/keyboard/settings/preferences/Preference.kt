@@ -68,6 +68,57 @@ fun PreferenceGroup(
     }
 }
 
+/**
+ * One row of a list shown as a card: for lists that are not made of [Preference]s, or are built lazily.
+ * The first and last tiles of a run carry the card's rounded corners.
+ */
+@Composable
+fun PreferenceTile(
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val top = if (isFirst) 24.dp else 5.dp
+    val bottom = if (isLast) 24.dp else 5.dp
+    CompositionLocalProvider(LocalInPreferenceGroup provides true) {
+        Box(
+            modifier
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 2.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .heightIn(min = 56.dp),
+            contentAlignment = Alignment.CenterStart
+        ) { content() }
+    }
+}
+
+/** A card with a small title above it, for screens laid out by hand. */
+@Composable
+fun TitledCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column {
+        Text(
+            text = title,
+            modifier = Modifier.padding(top = 10.dp, start = 16.dp, end = 16.dp, bottom = 6.dp),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            content = content
+        )
+    }
+}
+
 @Composable
 fun PreferenceCategory(
     title: String,

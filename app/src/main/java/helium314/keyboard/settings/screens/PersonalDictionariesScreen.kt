@@ -57,7 +57,7 @@ fun PersonalDictionariesScreen(
                         SettingsDestination.navigateTo(SettingsDestination.PersonalDictionary + (it?.toLanguageTag() ?: ""))
                     }
                     .heightIn(min = 44.dp)
-                    .padding(12.dp),
+                    .padding(vertical = 12.dp, horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {

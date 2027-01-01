@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
+import helium314.keyboard.settings.preferences.PreferenceTile
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -121,7 +123,7 @@ fun SearchSettingsScreen(
             }
         },
         filteredItems = { SettingsActivity.settingsContainer.filter(it) },
-        itemContent = { PreferenceGroup(Modifier.padding(vertical = 0.dp)) { it.Preference() } }
+        itemContent = { it.Preference() }
     )
 }
 
@@ -219,9 +221,13 @@ fun <T: Any?> SearchScreen(
                     Scaffold(
                         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                     ) { innerPadding ->
-                        LazyColumn(contentPadding = innerPadding) {
-                            items(items) {
-                                itemContent(it)
+                        LazyColumn(
+                            contentPadding = PaddingValues(top = 6.dp, bottom = innerPadding.calculateBottomPadding() + 32.dp)
+                        ) {
+                            itemsIndexed(items) { index, item ->
+                                PreferenceTile(isFirst = index == 0, isLast = index == items.lastIndex) {
+                                    itemContent(item)
+                                }
                             }
                         }
                     }

@@ -4,7 +4,10 @@ package helium314.keyboard.settings.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
+import helium314.keyboard.settings.preferences.PreferenceTile
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -56,10 +59,13 @@ fun DebugScreen(
         settings = emptyList()
     ) {
         // the preferences are not in SettingsContainer, so set content instead
-        LazyColumn {
-            items(items, key = { it }) { item ->
+        LazyColumn(contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp)) {
+            itemsIndexed(items, key = { _, item -> item }) { index, item ->
                 if (item is Int) PreferenceCategory(stringResource(item))
-                else settings.first { it.key == item }.Preference()
+                else PreferenceTile(
+                    isFirst = index == 0 || items[index - 1] is Int,
+                    isLast = index == items.lastIndex || items[index + 1] is Int,
+                ) { settings.first { it.key == item }.Preference() }
             }
         }
     }
