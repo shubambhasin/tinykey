@@ -230,6 +230,10 @@ object SubtypeSettings {
         } else {
             systemSubtypes.addAll(subtypes)
         }
+        // Hindi is on from the start, beside the phone's own languages, so that switching to it (and dictating
+        // in it) needs no trip to the settings.
+        val hindi = resourceSubtypesByLocale[Locale("hi")]?.firstOrNull()
+        if (hindi != null && systemSubtypes.none { it.locale().language == "hi" }) systemSubtypes.add(hindi)
         return systemSubtypes
     }
 

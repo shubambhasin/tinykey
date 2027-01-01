@@ -49,6 +49,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val STYLE_ROUNDED = "Rounded"
 
         // new themes that are just colors
+        // TinyKey's default look: separate white keys on a cool grey board, and its dark counterpart
+        const val THEME_FROST = "frost"
+        const val THEME_GRAPHITE = "graphite"
         const val THEME_LIGHT = "light"
         const val THEME_HOLO_WHITE = "holo_white"
         const val THEME_DARK = "dark"
@@ -66,6 +69,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_SAND = "sand"
         const val THEME_VIOLETTE = "violette"
         fun getAvailableDefaultColors(prefs: SharedPreferences, isNight: Boolean) = listOfNotNull(
+            if (!isNight) THEME_FROST else null, THEME_GRAPHITE,
             if (!isNight) THEME_LIGHT else null, THEME_DARK,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) THEME_DYNAMIC else null,
             if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
@@ -152,6 +156,30 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
                     else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
                 }
+                THEME_FROST -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    accent = "#007AFF".toColorInt(),
+                    background = "#D3D6DC".toColorInt(),
+                    keyBackground = "#FFFFFF".toColorInt(),
+                    functionalKey = "#ABB1BB".toColorInt(),
+                    spaceBar = "#FFFFFF".toColorInt(),
+                    keyText = "#000000".toColorInt(),
+                    keyHintText = "#6E737C".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_GRAPHITE -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    accent = "#0A84FF".toColorInt(),
+                    background = "#2B2B2D".toColorInt(),
+                    keyBackground = "#6B6B6F".toColorInt(),
+                    functionalKey = "#464649".toColorInt(),
+                    spaceBar = "#6B6B6F".toColorInt(),
+                    keyText = "#FFFFFF".toColorInt(),
+                    keyHintText = "#C7C7CC".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
                 THEME_LIGHT -> DefaultColors(
                     themeStyle,
                     hasBorders,

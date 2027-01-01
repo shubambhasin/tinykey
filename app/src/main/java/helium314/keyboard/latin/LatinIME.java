@@ -7,6 +7,7 @@
 package helium314.keyboard.latin;
 
 import android.annotation.SuppressLint;
+import helium314.keyboard.voice.VoiceTypingController;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -142,6 +143,7 @@ public class LatinIME extends InputMethodService implements
     private View mInputView;
     private InsetsOutlineProvider mInsetsUpdater;
     private SuggestionStripView mSuggestionStripView;
+    private final VoiceTypingController mVoiceTyping = new VoiceTypingController(this);
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -705,6 +707,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        mVoiceTyping.stop();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -1053,6 +1056,7 @@ public class LatinIME extends InputMethodService implements
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
+        mVoiceTyping.stop();
         cleanupInternalStateForFinishInput();
     }
 
@@ -1074,6 +1078,9 @@ public class LatinIME extends InputMethodService implements
                                   final int composingSpanStart, final int composingSpanEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 composingSpanStart, composingSpanEnd);
+        // While dictating, the composing text belongs to voice typing: the typing logic would take these updates
+        // for an unexpected change and make the unfinished sentence final.
+        if (mVoiceTyping.isListening()) return;
         if (DebugFlags.DEBUG_ENABLED) {
             Log.i(TAG, "onUpdateSelection: oss=" + oldSelStart + ", ose=" + oldSelEnd
                     + ", nss=" + newSelStart + ", nse=" + newSelEnd
@@ -1429,7 +1436,7 @@ public class LatinIME extends InputMethodService implements
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
-            mRichImm.switchToShortcutIme(this);
+            mVoiceTyping.toggle();
         }
         final InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event,
@@ -1437,6 +1444,28 @@ public class LatinIME extends InputMethodService implements
                         mKeyboardSwitcher.getCurrentKeyboardScript(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+    }
+
+    // ---- Voice typing (helium314.keyboard.voice) ----
+
+    /** The connection voice typing writes through, so the keyboard's view of the text stays current. */
+    public RichInputConnection getVoiceConnection() {
+        return mInputLogic.mConnection;
+    }
+
+    /** Makes the word being typed final before dictation starts writing. */
+    public void commitTypedWordForVoiceTyping() {
+        mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
+    }
+
+    public void onVoiceTypingChanged(final boolean isListening) {
+        if (mSuggestionStripView != null) mSuggestionStripView.setVoiceKeyListening(isListening);
+        // Cursor updates were not followed while dictating (see onUpdateSelection): catch up now.
+        if (!isListening) mInputLogic.mConnection.tryFixIncorrectCursorPosition();
+    }
+
+    public void onVoiceLevel(final float peak) {
+        if (mSuggestionStripView != null) mSuggestionStripView.setVoiceLevel(peak);
     }
 
     public void onTextInput(@Nullable String rawText) {

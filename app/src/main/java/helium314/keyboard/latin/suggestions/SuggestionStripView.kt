@@ -45,6 +45,7 @@ import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.voice.VoiceLevelView
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.addPinnedKey
@@ -500,6 +501,35 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
     }
 
+    /** The sound-level meter beside the pinned mic key; it exists only while voice typing listens. */
+    private var voiceLevelView: VoiceLevelView? = null
+
+    /**
+     * While voice typing listens, the mic keys are red and a sound-level meter sits before the pinned one;
+     * otherwise the keys have their usual colour and there is no meter.
+     */
+    fun setVoiceKeyListening(isListening: Boolean) {
+        for (keys in listOf(toolbar, pinnedKeys)) {
+            val key = keys.findViewWithTag<View>(ToolbarKey.VOICE) as? ImageButton ?: continue
+            // The usual colour is set on the key's icon, so the red filter on the view has to be taken off again.
+            if (isListening) key.setColorFilter(VOICE_LISTENING_COLOR) else key.clearColorFilter()
+        }
+        voiceLevelView?.let { pinnedKeys.removeView(it) }
+        voiceLevelView = null
+        val pinnedMic = pinnedKeys.findViewWithTag<View>(ToolbarKey.VOICE)
+        if (isListening && pinnedMic != null) {
+            val meter = VoiceLevelView(context, VOICE_LISTENING_COLOR)
+            meter.layoutParams = LinearLayout.LayoutParams(toolbarKeyLayoutParams.width, LinearLayout.LayoutParams.MATCH_PARENT)
+            pinnedKeys.addView(meter, pinnedKeys.indexOfChild(pinnedMic))
+            voiceLevelView = meter
+        }
+    }
+
+    /** The loudness of what the microphone just heard (0...1), for the meter. */
+    fun setVoiceLevel(peak: Float) {
+        voiceLevelView?.push(peak)
+    }
+
     fun updateVoiceKey() {
         val show = Settings.getValues().mShowsVoiceInputKey
         toolbar.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
@@ -549,6 +579,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     companion object {
+        private const val VOICE_LISTENING_COLOR = 0xFFE23A3D.toInt()
         @JvmField
         var DEBUG_SUGGESTIONS = false
         private const val DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.5f
