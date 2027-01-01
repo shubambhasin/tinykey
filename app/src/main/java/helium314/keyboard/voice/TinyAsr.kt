@@ -18,7 +18,7 @@ sealed interface VoiceEvent {
 
 /**
  * The tinyasr speech recognition library (on-device, no network). One loaded model serves one session at a time,
- * and every call must come from the same thread.
+ * and a session is used by one thread at a time (sessions of the same model may run on different threads).
  */
 object TinyAsr {
     const val SAMPLE_RATE = 16000

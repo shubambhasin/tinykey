@@ -38,29 +38,30 @@ class SentenceSeam {
         return events.map { event ->
             when {
                 !lowercasesNext -> event
-                event is VoiceEvent.Partial -> VoiceEvent.Partial(withFirstWordLowercased(event.words))
+                event is VoiceEvent.Partial -> VoiceEvent.Partial(joined(event.words))
                 event is VoiceEvent.Commit && event.words.any { it.text.isNotBlank() } -> {
                     lowercasesNext = false   // the first words are final now: what follows is left as recognized
-                    VoiceEvent.Commit(withFirstWordLowercased(event.words))
+                    VoiceEvent.Commit(joined(event.words))
                 }
                 else -> event
             }
         }
     }
 
-    private fun withFirstWordLowercased(words: List<VoiceWord>): List<VoiceWord> {
-        val first = words.indexOfFirst { it.text.isNotBlank() }
-        if (first < 0) return words
-        val text = words[first].text
-        // "I" keeps its capital, and so does a word in capitals (NASA). A name loses it here: the recognizer gives
-        // every first word a capital, so a name cannot be told from any other word.
-        val isPronounI = text == "I" || text.startsWith("I'") || text.startsWith("I’")
-        val isCapitalized = text[0].isUpperCase() && (text.length == 1 || !text[1].isUpperCase())
-        if (isPronounI || !isCapitalized) return words
-        return words.toMutableList().also { it[first] = VoiceWord(text[0].lowercaseChar() + text.substring(1), words[first].joinsPrevious) }
-    }
+    companion object {
+        private const val SENTENCE_ENDS = ".?!।。？！"
 
-    private companion object {
-        const val SENTENCE_ENDS = ".?!।。？！"
+        /** [words] as they are written when they continue a sentence: the first one without its capital letter. */
+        fun joined(words: List<VoiceWord>): List<VoiceWord> {
+            val first = words.indexOfFirst { it.text.isNotBlank() }
+            if (first < 0) return words
+            val text = words[first].text
+            // "I" keeps its capital, and so does a word in capitals (NASA). A name loses it here: the recognizer gives
+            // every first word a capital, so a name cannot be told from any other word.
+            val isPronounI = text == "I" || text.startsWith("I'") || text.startsWith("I’")
+            val isCapitalized = text[0].isUpperCase() && (text.length == 1 || !text[1].isUpperCase())
+            if (isPronounI || !isCapitalized) return words
+            return words.toMutableList().also { it[first] = VoiceWord(text[0].lowercaseChar() + text.substring(1), words[first].joinsPrevious) }
+        }
     }
 }

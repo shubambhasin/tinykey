@@ -106,14 +106,22 @@ class VoiceTypingDeviceTest {
         assertTrue(heard.corrections.isEmpty())
     }
 
-    /** With sentences closed after 1.5 s, the clip is cut in several places; it must still come out whole. */
+    /**
+     * With sentences closed after a second or two the clip is cut in several places, different ones for each limit;
+     * it must come out whole every time. (A word spoken right after a cut was once lost.)
+     */
     @Test fun sentencesClosedEarlyLoseNoWordsAndShowNoSeams() {
-        val heard = dictate(Recording("english.pcm"), english, closeSentenceAfterMs = 1_500)
-        val text = heard.text.toString()
-        for (word in listOf("Hello", "quick", "speech", "weather", "Bangalore", "lovely", "tickets", "Mumbai", "Friday")) {
-            assertTrue(word in text, "\"$word\" is missing from: $text")
+        for (limit in listOf(600L, 1_000L, 1_500L, 2_000L, 2_500L, 3_500L)) {
+            val heard = dictate(Recording("english.pcm", paced = true), english, closeSentenceAfterMs = limit)
+            val text = heard.text.toString()
+            for (word in listOf("Hello", "quick", "speech", "weather", "Bangalore", "lovely", "tickets", "Mumbai", "Friday")) {
+                assertTrue(word in text, "closing after $limit ms, \"$word\" is missing from: $text")
+            }
+            assertTrue("..." !in text && "…" !in text, "closing after $limit ms, a cut shows in: $text")
+            for (word in listOf("weather", "tickets", "Mumbai", "Friday")) {
+                assertEquals(1, Regex(word).findAll(text).count(), "closing after $limit ms, \"$word\" is not written once in: $text")
+            }
         }
-        assertTrue("..." !in text && "…" !in text, "a cut shows in: $text")
     }
 
     @Test fun hindiSpokenWithTheEnglishKeyboardIsRedoneInHindi() {
