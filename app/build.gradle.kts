@@ -1,4 +1,5 @@
 import com.android.build.api.variant.ApplicationVariant
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -13,8 +14,9 @@ android {
         applicationId = "org.tinykey.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2"
+        // TinyKey's own version; the HeliBoard release it is based on is named in TINYKEY.md
+        versionCode = 1
+        versionName = "0.1.0"
         ndk {
             abiFilters.clear()
             // 64-bit only: the speech recognition library (voice typing) is not built for 32-bit processors
@@ -23,8 +25,25 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // Release signing: keystore.properties (not in git) names the keystore and its passwords.
+    // Without that file a release build is left unsigned, as in HeliBoard.
+    val keystoreProperties = rootProject.file("keystore.properties")
+        .takeIf { it.exists() }
+        ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+    if (keystoreProperties != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystoreProperties != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
