@@ -612,7 +612,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     companion object {
-        private const val VOICE_LISTENING_COLOR = 0xFFE23A3D.toInt()
+        private const val VOICE_LISTENING_COLOR = helium314.keyboard.voice.VoicePanelView.LISTENING_COLOR
         private const val HOLD_TO_TALK_AFTER_MS = 350L
         @JvmField
         var DEBUG_SUGGESTIONS = false
