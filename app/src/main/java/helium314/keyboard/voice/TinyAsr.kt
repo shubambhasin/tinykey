@@ -2,6 +2,7 @@
 package helium314.keyboard.voice
 
 import org.json.JSONArray
+import org.json.JSONException
 
 /** One recognized word. [joinsPrevious] is true when it is written without a space before it. */
 class VoiceWord(val text: String, val joinsPrevious: Boolean)
@@ -43,16 +44,25 @@ object TinyAsr {
     /** The events in the library's JSON: commits and partials; end-of-turn markers carry no words and are dropped. */
     fun parseEvents(json: ByteArray?): List<VoiceEvent> {
         if (json == null) return emptyList()
-        val events = JSONArray(String(json, Charsets.UTF_8))
-        return (0 until events.length()).mapNotNull { index ->
-            val event = events.getJSONObject(index)
-            when (event.getString("type")) {
-                "commit" -> VoiceEvent.Commit(words(event.optJSONArray("words")))
-                "partial" -> VoiceEvent.Partial(words(event.optJSONArray("open")) + words(event.optJSONArray("tail")))
-                else -> null
+        try {
+            val events = JSONArray(String(json, Charsets.UTF_8))
+            return (0 until events.length()).mapNotNull { index ->
+                val event = events.getJSONObject(index)
+                when (event.getString("type")) {
+                    "commit" -> VoiceEvent.Commit(words(event.optJSONArray("words")))
+                    "partial" -> VoiceEvent.Partial(words(event.optJSONArray("open")) + words(event.optJSONArray("tail")))
+                    else -> null
+                }
             }
+        } catch (e: JSONException) {
+            // The parser's own message quotes the JSON, which is what was said. It must not reach a log or a
+            // report file, so the error is replaced by one that says nothing.
+            throw IllegalStateException("the speech library returned events that could not be read")
         }
     }
+
+    /** Whether the text of [words] continues what came before it without a space. */
+    fun joinsPrevious(words: List<VoiceWord>): Boolean = words.firstOrNull { it.text.isNotBlank() }?.joinsPrevious == true
 
     private fun words(array: JSONArray?): List<VoiceWord> {
         if (array == null) return emptyList()

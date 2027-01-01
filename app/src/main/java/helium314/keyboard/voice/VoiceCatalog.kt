@@ -54,6 +54,9 @@ class VoiceCatalog(json: String) {
 
     fun download(language: VoiceLanguage): VoiceModelDownload = downloads.getValue(language.modelFile)
 
+    /** The model file whose packed form has this SHA-256, if it is one of the catalog's. */
+    fun downloadWithChecksum(sha256: String): VoiceModelDownload? = downloads.values.firstOrNull { it.sha256 == sha256 }
+
     /** The language to dictate in when a keyboard of [keyboard]'s language is up; null if there is no model for it. */
     fun forKeyboard(keyboard: Locale): VoiceLanguage? {
         // Android still reports the old codes for Hebrew and Indonesian.

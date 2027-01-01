@@ -77,7 +77,7 @@
     <string name="welcome_subtitle" translatable="false">TinyKey turns your voice into text right on your phone. What you say never leaves the phone, and it works without internet.</string>
     <string name="welcome_tag_offline" translatable="false">Offline</string>
     <string name="welcome_tag_private" translatable="false">Private</string>
-    <string name="welcome_tag_languages" translatable="false">English + हिन्दी</string>
+    <string name="welcome_tag_languages" translatable="false">94 languages</string>
     <string name="welcome_enable_instruction" translatable="false">Turn on %s in your phone\'s keyboard list. Android shows the same warning for every keyboard you add.</string>
     <string name="welcome_switch_instruction" translatable="false">Choose %s as the keyboard you type with.</string>
     <string name="welcome_try_title" translatable="false">Try voice typing</string>
@@ -89,6 +89,14 @@
     <string name="voice_languages_title" translatable="false">Voice typing languages</string>
     <string name="voice_languages_summary" translatable="false">Download more languages to dictate in</string>
     <string name="voice_languages_explanation" translatable="false">English, Russian and Ukrainian come with TinyKey. Other languages are downloaded once from Hugging Face, about 35 MB each, and then work offline. Downloading languages is the only thing TinyKey uses the internet for: what you say and type never leaves your phone.</string>
+    <string name="voice_languages_explanation_offline" translatable="false">English, Russian and Ukrainian come with TinyKey. This build has no internet permission, so Android guarantees it never connects to anything. To add a language, download its file (ending .tzf.gz) from huggingface.co/TelegramMessenger/TinyASR on any device and add it here.</string>
+    <string name="voice_internet_switch" translatable="false">Allow language downloads</string>
+    <string name="voice_internet_on" translatable="false">TinyKey goes online only when you press Download.</string>
+    <string name="voice_internet_off" translatable="false">TinyKey makes no connections at all.</string>
+    <string name="voice_import_button" translatable="false">Add from a file</string>
+    <string name="voice_import_working" translatable="false">Checking the file…</string>
+    <string name="voice_import_done" translatable="false">Added: %s</string>
+    <string name="voice_import_rejected" translatable="false">That is not a TinyKey voice language file.</string>
     <string name="voice_languages_search" translatable="false">Search languages</string>
     <string name="voice_language_download" translatable="false">Download</string>
     <string name="voice_language_retry" translatable="false">Try again</string>

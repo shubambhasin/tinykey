@@ -707,7 +707,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
-        mVoiceTyping.stop();
+        mVoiceTyping.abandon();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -775,6 +775,7 @@ public class LatinIME extends InputMethodService implements
     public void setInputView(final View view) {
         super.setInputView(view);
         mInputView = view;
+        mVoiceTyping.onKeyboardViewReplaced();
         mInsetsUpdater = ViewOutlineProviderUtilsKt.setInsetsOutlineProvider(view);
         KtxKt.updateSoftInputWindowLayoutParameters(this, mInputView);
         updateSuggestionStripView(view);
@@ -1056,7 +1057,8 @@ public class LatinIME extends InputMethodService implements
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
-        mVoiceTyping.stop();
+        // The field is gone: what dictation has not written yet must not go into the next one.
+        mVoiceTyping.abandon();
         cleanupInternalStateForFinishInput();
     }
 

@@ -37,11 +37,14 @@ class VoiceTyping(
         /** How loud the latest piece of audio was (its peak, 0...1), about ten times a second while listening. */
         fun onVoiceLevel(peak: Float)
 
-        /** The sentence being spoken so far; replaces the previous partial. Empty when there is none. */
-        fun onVoicePartial(text: String)
+        /**
+         * The sentence being spoken so far; replaces the previous partial. Empty when there is none.
+         * [joinsPrevious] is true when the text continues what came before without a space (Chinese, Thai).
+         */
+        fun onVoicePartial(text: String, joinsPrevious: Boolean)
 
         /** Final text, which replaces the current partial. */
-        fun onVoiceCommit(text: String)
+        fun onVoiceCommit(text: String, joinsPrevious: Boolean)
 
         /**
          * The speech turned out to be in [language], not the one dictation started in: everything written since
@@ -52,6 +55,8 @@ class VoiceTyping(
 
     private val mainThread = Handler(Looper.getMainLooper())
     private val stopRequested = AtomicBoolean(false)
+    /** Set when the dictation's text field has gone: nothing more of this dictation may be written. */
+    private val abandoned = AtomicBoolean(false)
     private var worker: Thread? = null
 
     val isListening: Boolean get() = worker != null
@@ -71,12 +76,26 @@ class VoiceTyping(
             return
         }
         stopRequested.set(false)
-        worker = thread(name = "VoiceTyping") { listenAndRecognize(audio, language, alternatives) }
+        abandoned.set(false)
+        worker = thread(name = "VoiceTyping") {
+            // One dictation at a time for the whole app: the models below are shared, and a keyboard service that
+            // was just recreated could otherwise start a second worker while the first is still winding down.
+            synchronized(ENGINE) { listenAndRecognize(audio, language, alternatives) }
+        }
         listener.onVoiceTypingChanged(true, language)
     }
 
     /** Asks dictation to end; the words still being recognized arrive before [Listener.onVoiceTypingChanged]. */
     fun stop() {
+        stopRequested.set(true)
+    }
+
+    /**
+     * Ends dictation because its text field is gone (the user moved to another field or app). Words not yet
+     * delivered are dropped: they belong to the old field and must not be written into whatever has focus now.
+     */
+    fun abandon() {
+        abandoned.set(true)
         stopRequested.set(true)
     }
 
@@ -116,7 +135,7 @@ class VoiceTyping(
                     TinyAsr.nativeDiscardSession(session)
                     session = 0L
                     language = corrected
-                    mainThread.post { listener.onVoiceLanguageCorrected(corrected) }
+                    mainThread.post { if (!abandoned.get()) listener.onVoiceLanguageCorrected(corrected) }
                     session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code)
                     deliver(TinyAsr.parseEvents(TinyAsr.nativePush(session, check.heard, check.heardCount)))
                     lastSpeechAt = SystemClock.elapsedRealtime()
@@ -135,11 +154,16 @@ class VoiceTyping(
             mainThread.post { showMessage(R.string.voice_typing_failed) }
         } finally {
             runCatching { audio.close() }
-            if (session != 0L) deliver(TinyAsr.parseEvents(TinyAsr.nativeFinishSession(session)))
+            // Nothing here may stop the post below from running, or the keyboard would stay in "listening".
+            val finished = session
+            runCatching {
+                if (finished != 0L && abandoned.get()) TinyAsr.nativeDiscardSession(finished)
+                else if (finished != 0L) deliver(TinyAsr.parseEvents(TinyAsr.nativeFinishSession(finished)))
+            }
             val endedIn = language
             mainThread.post {
                 worker = null
-                listener.onVoicePartial("")
+                if (!abandoned.get()) listener.onVoicePartial("", joinsPrevious = false)
                 listener.onVoiceTypingChanged(false, endedIn)
             }
         }
@@ -148,10 +172,11 @@ class VoiceTyping(
     private fun deliver(events: List<VoiceEvent>) {
         if (events.isEmpty()) return
         mainThread.post {
+            if (abandoned.get()) return@post   // checked here, on the thread that writes, so nothing slips through
             for (event in events) {
                 when (event) {
-                    is VoiceEvent.Commit -> listener.onVoiceCommit(TinyAsr.textOf(event.words))
-                    is VoiceEvent.Partial -> listener.onVoicePartial(TinyAsr.textOf(event.words))
+                    is VoiceEvent.Commit -> listener.onVoiceCommit(TinyAsr.textOf(event.words), TinyAsr.joinsPrevious(event.words))
+                    is VoiceEvent.Partial -> listener.onVoicePartial(TinyAsr.textOf(event.words), TinyAsr.joinsPrevious(event.words))
                 }
             }
         }
@@ -221,6 +246,7 @@ class VoiceTyping(
 
     companion object {
         private const val TAG = "VoiceTyping"
+        private val ENGINE = Any()
 
         // Dictation ends by itself: sooner once something was said (the speaker has finished), later when nothing
         // was (they may still be thinking).

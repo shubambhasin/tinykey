@@ -16,6 +16,10 @@ TinyKey adds on-device voice typing and a different default look. See [Credits](
 
 Get the latest APK from [Releases](https://github.com/shubambhasin/tinykey/releases). It needs a 64-bit Android phone.
 
+There are two builds of each version. `TinyKey-<version>.apk` is the one most people want. `TinyKey-<version>-offline.apk`
+has no internet permission at all, so Android guarantees it never connects; languages are added to it from files.
+In the regular build, a switch under Settings › Voice typing languages turns downloads off.
+
 1. Open the APK and allow installing from that source.
 2. Open TinyKey and follow the two setup steps to enable it and select it as your keyboard.
 3. Tap the mic at the top right of the keyboard and allow the microphone.
@@ -68,8 +72,6 @@ TinyKey exists because of other people's work:
 - **[Silero VAD](https://github.com/snakers4/silero-vad)**: the voice activity detector used by TinyASR.
 - **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** by Hermit Dave (CC BY-SA 4.0): the Hindi word
   counts behind transliteration typing.
-- The app icon is HeliBoard's, by [Fabian OvrWrt](https://github.com/FabianOvrWrt) with contributions from
-  [The Eclectic Dyslexic](https://github.com/the-eclectic-dyslexic).
 
 ## License
 
@@ -77,5 +79,6 @@ TinyKey is licensed under the [GNU General Public License v3.0](LICENSE), the sa
 code of every release is in this repository.
 
 - The AOSP Keyboard parts are Apache 2.0; see [LICENSE-Apache-2.0](LICENSE-Apache-2.0).
-- The icon is [Creative Commons BY-SA 4.0](LICENSE-CC-BY-SA-4.0).
+- HeliBoard's icon, which TinyKey no longer uses, was [Creative Commons BY-SA 4.0](LICENSE-CC-BY-SA-4.0); the file
+  is kept because HeliBoard's history in this repository still contains it.
 - TinyASR and its models are Apache 2.0; Silero VAD is MIT.

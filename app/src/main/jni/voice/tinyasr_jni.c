@@ -55,9 +55,12 @@ JNIEXPORT jlong JNICALL VOICE(nativeLoad)(JNIEnv *env, jclass type, jstring mode
     const char *model = (*env)->GetStringUTFChars(env, modelPath, NULL);
     const char *voice_detector = (*env)->GetStringUTFChars(env, voiceDetectorPath, NULL);
     char error[512] = "";
-    tinyasr_models *models = tinyasr_load_file(model, voice_detector, error, sizeof error);
-    (*env)->ReleaseStringUTFChars(env, modelPath, model);
-    (*env)->ReleaseStringUTFChars(env, voiceDetectorPath, voice_detector);
+    /* A NULL here means the VM is out of memory and has an exception pending; tinyasr then fails the load. */
+    tinyasr_models *models =
+            model != NULL && voice_detector != NULL ? tinyasr_load_file(model, voice_detector, error, sizeof error) : NULL;
+    if (model != NULL) (*env)->ReleaseStringUTFChars(env, modelPath, model);
+    if (voice_detector != NULL) (*env)->ReleaseStringUTFChars(env, voiceDetectorPath, voice_detector);
+    if (models == NULL && (*env)->ExceptionCheck(env)) return 0;
     if (models == NULL) {
         throw_error(env, error[0] ? error : "could not load the speech model");
         return 0;
@@ -72,6 +75,7 @@ JNIEXPORT void JNICALL VOICE(nativeFree)(JNIEnv *env, jclass type, jlong models)
 
 JNIEXPORT jlong JNICALL VOICE(nativeStartSession)(JNIEnv *env, jclass type, jlong models, jstring languageCode) {
     const char *language = (*env)->GetStringUTFChars(env, languageCode, NULL);
+    if (language == NULL) return 0;   /* out of memory; the exception is pending */
     char error[512] = "";
     tinyasr_session *session =
             tinyasr_session_new((tinyasr_models *) (intptr_t) models, language, NULL, 0, 0, error, sizeof error);
@@ -84,6 +88,7 @@ JNIEXPORT jlong JNICALL VOICE(nativeStartSession)(JNIEnv *env, jclass type, jlon
 JNIEXPORT jbyteArray JNICALL VOICE(nativePush)(JNIEnv *env, jclass type, jlong session, jfloatArray samples,
                                                jint count) {
     jfloat *pcm = (*env)->GetFloatArrayElements(env, samples, NULL);
+    if (pcm == NULL) return NULL;   /* out of memory; the exception is pending */
     const char *json = tinyasr_session_push((tinyasr_session *) (intptr_t) session, pcm, (size_t) count);
     (*env)->ReleaseFloatArrayElements(env, samples, pcm, JNI_ABORT);
     return to_bytes(env, json);
@@ -130,13 +135,15 @@ JNIEXPORT jlong JNICALL VOICE(nativeLoadLanguageId)(JNIEnv *env, jclass type, js
     uint8_t *bytes = NULL, *voice = NULL;
     size_t length = 0, voice_length = 0;
     TinylidModel *model = NULL;
-    if (read_file(model_path, &bytes, &length)) model = tinylid_load(bytes, length);
-    if (model != NULL && read_file(voice_path, &voice, &voice_length)) tinylid_set_vad(model, voice, voice_length);
+    if (model_path != NULL && read_file(model_path, &bytes, &length)) model = tinylid_load(bytes, length);
+    if (model != NULL && voice_path != NULL && read_file(voice_path, &voice, &voice_length)) {
+        tinylid_set_vad(model, voice, voice_length);
+    }
     if (model != NULL && threads > 1) tinylid_set_threads(model, (uint32_t) threads);
     free(bytes);   /* tinylid copies what it needs */
     free(voice);
-    (*env)->ReleaseStringUTFChars(env, modelPath, model_path);
-    (*env)->ReleaseStringUTFChars(env, voiceDetectorPath, voice_path);
+    if (model_path != NULL) (*env)->ReleaseStringUTFChars(env, modelPath, model_path);
+    if (voice_path != NULL) (*env)->ReleaseStringUTFChars(env, voiceDetectorPath, voice_path);
     return (jlong) (intptr_t) model;
 }
 
@@ -145,13 +152,13 @@ JNIEXPORT jlong JNICALL VOICE(nativeLoadLanguageId)(JNIEnv *env, jclass type, js
 JNIEXPORT jstring JNICALL VOICE(nativeDetectLanguage)(JNIEnv *env, jclass type, jlong languageId,
                                                       jfloatArray samples, jint count, jstring candidateCodes) {
     const char *candidates = (*env)->GetStringUTFChars(env, candidateCodes, NULL);
-    jfloat *pcm = (*env)->GetFloatArrayElements(env, samples, NULL);
+    jfloat *pcm = candidates != NULL ? (*env)->GetFloatArrayElements(env, samples, NULL) : NULL;
     char code[32] = "";
     float confidence = 0;
-    int found = tinylid_detect((TinylidModel *) (intptr_t) languageId, pcm, (size_t) count, candidates, code,
-                               sizeof code, &confidence);
-    (*env)->ReleaseFloatArrayElements(env, samples, pcm, JNI_ABORT);
-    (*env)->ReleaseStringUTFChars(env, candidateCodes, candidates);
+    int found = pcm == NULL ? 0 : tinylid_detect((TinylidModel *) (intptr_t) languageId, pcm, (size_t) count,
+                                                 candidates, code, sizeof code, &confidence);
+    if (pcm != NULL) (*env)->ReleaseFloatArrayElements(env, samples, pcm, JNI_ABORT);
+    if (candidates != NULL) (*env)->ReleaseStringUTFChars(env, candidateCodes, candidates);
     if (found != 1) return NULL;
     char result[64];
     snprintf(result, sizeof result, "%s %.3f", code, confidence);

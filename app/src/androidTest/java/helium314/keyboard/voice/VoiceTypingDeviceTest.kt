@@ -48,16 +48,19 @@ class VoiceTypingDeviceTest {
             ended.countDown()
         }
         override fun onVoiceLevel(peak: Float) = Unit
-        override fun onVoicePartial(text: String) { if (text.isNotEmpty()) partials++ }
-        override fun onVoiceCommit(text: String) { this.text.append(text).append(' ') }
+        override fun onVoicePartial(text: String, joinsPrevious: Boolean) { if (text.isNotEmpty()) partials++ }
+        override fun onVoiceCommit(text: String, joinsPrevious: Boolean) { this.text.append(text).append(' ') }
         override fun onVoiceLanguageCorrected(language: VoiceLanguage) {
             corrections += language
             text.setLength(0)   // what was written so far is withdrawn
         }
     }
 
-    /** Recorded speech, then silence for as long as it is read. The speech is not paced; the silence is. */
-    private inner class Recording(asset: String?) : VoiceAudioSource {
+    /**
+     * Recorded speech, then silence for as long as it is read. The silence comes in real time; the speech as fast
+     * as it is read, unless [paced].
+     */
+    private inner class Recording(asset: String?, private val paced: Boolean = false) : VoiceAudioSource {
         private val samples: ShortArray = if (asset == null) ShortArray(0) else {
             val bytes = instrumentation.context.assets.open(asset).use { it.readBytes() }
             ShortArray(bytes.size / 2).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }
@@ -72,6 +75,7 @@ class VoiceTypingDeviceTest {
                 chunk.fill(0)
                 return chunk.size
             }
+            if (paced) Thread.sleep(100)
             val count = minOf(chunk.size, samples.size - position)
             samples.copyInto(chunk, 0, position, position + count)
             position += count
@@ -112,6 +116,24 @@ class VoiceTypingDeviceTest {
         val heard = dictate(Recording("english.pcm"), english, alternatives = listOf(hindi))
         assertTrue(heard.corrections.isEmpty(), "switched to ${heard.corrections}")
         assertTrue("Mumbai" in heard.text.toString())
+    }
+
+    @Test fun dictationAbandonedMidSentenceWritesNothingMore() {
+        // The text field went away while speech was still being recognized: whatever was not yet written is
+        // dropped, so that it cannot land in the field that has focus next.
+        val heard = Heard()
+        val voiceTyping = VoiceTyping(instrumentation.targetContext, heard) { Recording("english.pcm", paced = true) }
+        instrumentation.runOnMainSync { voiceTyping.start(english, emptyList()) }
+        Thread.sleep(2500)   // a couple of seconds into the recording, mid-sentence
+        lateinit var writtenBefore: String
+        instrumentation.runOnMainSync {
+            writtenBefore = heard.text.toString()
+            voiceTyping.abandon()
+        }
+        assertTrue(heard.ended.await(30, TimeUnit.SECONDS), "dictation did not end")
+        instrumentation.waitForIdleSync()
+        assertEquals(writtenBefore, heard.text.toString())
+        assertTrue("Mumbai" !in heard.text.toString())
     }
 
     @Test fun silenceStopsDictationWithoutWritingAnything() {

@@ -15,8 +15,8 @@ android {
         minSdk = 21
         targetSdk = 37
         // TinyKey's own version; the HeliBoard release it is based on is named in TINYKEY.md
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
         ndk {
             abiFilters.clear()
             // 64-bit only: the speech recognition library (voice typing) is not built for 32-bit processors
@@ -51,6 +51,10 @@ android {
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
+        }
+        create("offline") { // same as release, but without the internet permission (src/offline/AndroidManifest.xml)
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
         }
         create("nouserlib") { // same as release, but does not allow the user to provide a library
             isMinifyEnabled = true

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F1F4D"/><stop offset="1" stop-color="#070B18"/></linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.1" r="0.9"><stop offset="0" stop-color="#3F7BFF" stop-opacity="0.5"/><stop offset="1" stop-color="#3F7BFF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <rect width="1024" height="500" fill="url(#glow)"/>
+  <g transform="translate(96 150)">
+    <rect y="8" width="200" height="200" rx="48" fill="#1238A0" fill-opacity="0.6"/>
+    <rect width="200" height="200" rx="48" fill="#FFFFFF"/>
+    <g fill="#2458E6">
+      <rect x="28" y="76" width="20" height="48" rx="10"/>
+      <rect x="60" y="48" width="20" height="104" rx="10"/>
+      <rect x="92" y="64" width="20" height="72" rx="10"/>
+      <rect x="124" y="36" width="20" height="128" rx="10"/>
+      <rect x="156" y="76" width="20" height="48" rx="10"/>
+    </g>
+  </g>
+  <text x="352" y="236" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="104" letter-spacing="-3" fill="#FFFFFF">Just say it.</text>
+  <text x="356" y="300" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="34" fill="#FFFFFF" fill-opacity="0.72">Voice typing that stays on your phone</text>
+</svg>

@@ -28,9 +28,9 @@ class VoiceTypingController(private val ime: LatinIME) : VoiceTyping.Listener {
     private var needsLeadingSpace = false
     /** The same, as it was when this dictation started. */
     private var neededLeadingSpaceAtStart = false
-    /** How many characters this dictation has written, and how many of them the last sentence is. */
-    private var writtenLength = 0
-    private var lastSentenceLength = 0
+    /** Everything this dictation has written, and the last sentence of it: what the commands may remove. */
+    private val written = StringBuilder()
+    private var lastSentence = ""
 
     val isListening: Boolean get() = voiceTyping.isListening
 
@@ -59,16 +59,36 @@ class VoiceTypingController(private val ime: LatinIME) : VoiceTyping.Listener {
 
     fun stop() = voiceTyping.stop()
 
+    /**
+     * The text field dictation was writing into is gone (another field or app has focus). Dictation ends and
+     * whatever it had not written yet is dropped, so that it cannot land in the new field: a password, say.
+     */
+    fun abandon() {
+        isAbandoned = true
+        voiceTyping.abandon()
+        hidePanel()
+    }
+
+    /** The keyboard's view was rebuilt (rotation, theme change): the panel on the old view is gone with it. */
+    fun onKeyboardViewReplaced() {
+        hidePanel()
+        voiceTyping.stop()
+    }
+
+    private var isAbandoned = false
+
     override fun onVoiceTypingChanged(isListening: Boolean, language: VoiceLanguage) {
         if (isListening) {
+            isAbandoned = false
             val before = ime.voiceConnection.getTextBeforeCursor(1, 0)
             needsLeadingSpace = !before.isNullOrEmpty() && !before.last().isWhitespace()
             neededLeadingSpaceAtStart = needsLeadingSpace
-            writtenLength = 0
-            lastSentenceLength = 0
+            written.setLength(0)
+            lastSentence = ""
             showPanel(language)
         } else {
-            ime.voiceConnection.finishComposingText()
+            // After a change of field the composing text is the new field's business, not dictation's.
+            if (!isAbandoned) ime.voiceConnection.finishComposingText()
             hidePanel()
         }
         // A short buzz on start and a longer one on stop, so neither needs a look at the screen.
@@ -81,56 +101,65 @@ class VoiceTypingController(private val ime: LatinIME) : VoiceTyping.Listener {
         ime.onVoiceLevel(peak)
     }
 
-    override fun onVoicePartial(text: String) {
-        ime.voiceConnection.setComposingText(if (text.isEmpty()) "" else separated(text), 1)
+    override fun onVoicePartial(text: String, joinsPrevious: Boolean) {
+        ime.voiceConnection.setComposingText(if (text.isEmpty()) "" else separated(text, joinsPrevious), 1)
     }
 
-    override fun onVoiceCommit(text: String) {
+    override fun onVoiceCommit(text: String, joinsPrevious: Boolean) {
         if (text.isEmpty()) return
         when (VoiceCommand.of(text)) {
-            VoiceCommand.NEW_LINE -> writeBreak("\n")
-            VoiceCommand.NEW_PARAGRAPH -> writeBreak("\n\n")
+            VoiceCommand.NEW_LINE -> write("\n", needsSpaceAfter = false)
+            VoiceCommand.NEW_PARAGRAPH -> write("\n\n", needsSpaceAfter = false)
             VoiceCommand.DELETE_THAT -> deleteLastSentence()
             VoiceCommand.STOP_LISTENING -> {
                 ime.voiceConnection.setComposingText("", 1)
                 voiceTyping.stop()
             }
-            null -> write(separated(text), needsSpaceAfter = true)
+            null -> write(separated(text, joinsPrevious), needsSpaceAfter = true)
         }
     }
 
     override fun onVoiceLanguageCorrected(language: VoiceLanguage) {
         // What was written so far was heard as the wrong language; the same speech follows in the right one.
-        val connection = ime.voiceConnection
-        connection.setComposingText("", 1)
-        if (writtenLength > 0) connection.deleteTextBeforeCursor(writtenLength)
-        writtenLength = 0
-        lastSentenceLength = 0
-        needsLeadingSpace = neededLeadingSpaceAtStart
+        ime.voiceConnection.setComposingText("", 1)
+        if (removeIfStillThere(written.toString())) needsLeadingSpace = neededLeadingSpaceAtStart
+        written.setLength(0)
+        lastSentence = ""
         panel?.setLanguage(language)
     }
 
     private fun write(text: String, needsSpaceAfter: Boolean) {
         ime.voiceConnection.commitText(text, 1)   // replaces the partial
-        lastSentenceLength = text.length
-        writtenLength += text.length
+        lastSentence = text
+        written.append(text)
         needsLeadingSpace = needsSpaceAfter
     }
-
-    private fun writeBreak(lineBreak: String) = write(lineBreak, needsSpaceAfter = false)
 
     private fun deleteLastSentence() {
         val connection = ime.voiceConnection
         connection.setComposingText("", 1)   // the words "delete that" themselves
-        if (lastSentenceLength == 0) return
-        connection.deleteTextBeforeCursor(lastSentenceLength)
-        writtenLength -= lastSentenceLength
-        lastSentenceLength = 0
-        val before = connection.getTextBeforeCursor(1, 0)
-        needsLeadingSpace = !before.isNullOrEmpty() && !before.last().isWhitespace()
+        if (removeIfStillThere(lastSentence)) {
+            written.setLength(written.length - lastSentence.length)
+            val before = connection.getTextBeforeCursor(1, 0)
+            needsLeadingSpace = !before.isNullOrEmpty() && !before.last().isWhitespace()
+        }
+        lastSentence = ""
     }
 
-    private fun separated(text: String) = if (needsLeadingSpace) " $text" else text
+    /**
+     * Deletes [text] from before the cursor, but only if that is what is there. If the user has moved the cursor
+     * or edited since, or the field shortened what was written, nothing is deleted: counting characters back from
+     * wherever the cursor now is would remove text dictation never wrote.
+     */
+    private fun removeIfStillThere(text: String): Boolean {
+        if (text.isEmpty()) return false
+        val connection = ime.voiceConnection
+        if (connection.getTextBeforeCursor(text.length, 0)?.toString() != text) return false
+        connection.deleteTextBeforeCursor(text.length)
+        return true
+    }
+
+    private fun separated(text: String, joinsPrevious: Boolean) = if (needsLeadingSpace && !joinsPrevious) " $text" else text
 
     /** Covers the keys, below the suggestion strip, with the listening panel. */
     private fun showPanel(language: VoiceLanguage) {

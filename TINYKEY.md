@@ -20,6 +20,13 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
   fetches a model the user asked for from Hugging Face and keeps it only if size and checksum match. The settings
   screen "Voice typing languages" downloads and removes them; pressing the mic for a language that is not on the
   phone opens it.
+- **Cutting the internet.** Two levels. A switch on that screen ("Allow language downloads") stops the downloader
+  from opening any connection. And the `offline` build (`./gradlew assembleOffline`) removes the internet
+  permission from the manifest, so Android itself enforces it. Either way a language can be added from a file: a
+  `.tzf.gz` from the TinyASR repository, accepted only if its SHA-256 is one the catalog lists.
+- **When the text field changes.** Dictation is abandoned, not finished: words not yet written are dropped so they
+  cannot land in the next field. "Delete that" and the language correction remove text only if it is still exactly
+  what dictation wrote.
 - **Voice commands.** "new line", "new paragraph", "delete that" and "stop listening", as whole utterances; the
   phrases (English and Hindi) are in `voice/VoiceCommand.kt`.
 - **Interruptions.** A call, or another app taking the microphone, ends dictation with a message saying why. A

@@ -45,7 +45,7 @@ class MicrophoneSource(context: Context) : VoiceAudioSource {
 
     override fun open() {
         if (isInCall) throw VoiceInterrupted(R.string.voice_typing_in_call)
-        recorder = newRecorder().also { it.startRecording() }
+        recorder = startedRecorder()
         watchForSilencing()
     }
 
@@ -58,7 +58,7 @@ class MicrophoneSource(context: Context) : VoiceAudioSource {
             // is dead, but a new one on the current device works. Once; a second death is a real failure.
             hasReopened = true
             close()
-            recorder = newRecorder().also { it.startRecording() }
+            recorder = startedRecorder()
             watchForSilencing()
             count = recorder?.read(chunk, 0, chunk.size) ?: AudioRecord.ERROR_INVALID_OPERATION
         }
@@ -78,8 +78,9 @@ class MicrophoneSource(context: Context) : VoiceAudioSource {
     private val isInCall: Boolean
         get() = audioManager.mode in IN_CALL_MODES
 
+    /** A recorder that is recording; one that cannot be started is released, not leaked. */
     @SuppressLint("MissingPermission")   // VoiceTyping asks for the permission before opening the source
-    private fun newRecorder(): AudioRecord {
+    private fun startedRecorder(): AudioRecord {
         val channel = AudioFormat.CHANNEL_IN_MONO
         val encoding = AudioFormat.ENCODING_PCM_16BIT
         val smallest = AudioRecord.getMinBufferSize(TinyAsr.SAMPLE_RATE, channel, encoding)
@@ -87,7 +88,13 @@ class MicrophoneSource(context: Context) : VoiceAudioSource {
         // the recognition thread from reading.
         val buffer = maxOf(smallest, TinyAsr.SAMPLE_RATE * 2 * 4)
         val created = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, TinyAsr.SAMPLE_RATE, channel, encoding, buffer)
-        check(created.state == AudioRecord.STATE_INITIALIZED) { "the microphone is not available" }
+        try {
+            check(created.state == AudioRecord.STATE_INITIALIZED) { "the microphone is not available" }
+            created.startRecording()
+        } catch (e: Exception) {
+            created.release()
+            throw e
+        }
         return created
     }
 
