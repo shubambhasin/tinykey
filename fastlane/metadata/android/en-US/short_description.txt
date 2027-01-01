@@ -1,1 +1,1 @@
-Customizable open-source keyboard
+Keyboard with offline voice typing, built on HeliBoard

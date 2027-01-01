@@ -6,8 +6,11 @@ object Links {
     const val DICTIONARY_DOWNLOAD_SUFFIX = "/raw/branch/main/"
     const val DICTIONARY_NORMAL_SUFFIX = "dictionaries/"
     const val DICTIONARY_EMOJI_CLDR_SUFFIX = "emoji_cldr_signal_dictionaries/"
+    // TinyKey's own source and licence; the links below go to HeliBoard, whose documentation and community
+    // resources describe the keyboard TinyKey is built on.
+    const val TINYKEY_GITHUB = "https://github.com/shubambhasin/tinykey"
+    const val LICENSE = "$TINYKEY_GITHUB/blob/main/LICENSE"
     const val GITHUB = "https://github.com/HeliBorg/HeliBoard"
-    const val LICENSE = "$GITHUB/blob/main/LICENSE"
     const val WIKI_URL = "$GITHUB/wiki"
     const val LAYOUT_WIKI_URL = "$WIKI_URL/2.-Layouts"
     const val CUSTOM_LAYOUTS = "$GITHUB/discussions/categories/custom-layout"

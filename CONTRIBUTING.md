@@ -1,3 +1,7 @@
+> **TinyKey note:** this guide was written for [HeliBoard](https://github.com/HeliBorg/HeliBoard), which TinyKey is
+> a fork of. Improvements to the keyboard itself are best contributed there, where every fork benefits. Changes to
+> TinyKey's own parts (voice typing, the default look) belong in this repository; see [TINYKEY.md](TINYKEY.md).
+
 # NOTICE
 
 **Currently it's not possible to open PRs. This is because I want to deal with existing PRs before migrating to Codeberg (https://github.com/HeliBorg/HeliBoard/issues/378), and this doesn't work for me while new PRs are coming in.**

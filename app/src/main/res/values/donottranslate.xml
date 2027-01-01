@@ -75,6 +75,6 @@
     <string name="voice_typing_unsupported" translatable="false">Voice typing needs a 64-bit phone</string>
     <string name="voice_typing_failed" translatable="false">Voice typing stopped: the microphone or the speech model could not be used</string>
     <!-- App slogan-->
-    <string name="app_slogan" translatable="false">100% FOSS keyboard, based on AOSP.</string>
+    <string name="app_slogan" translatable="false">Offline voice typing keyboard, built on HeliBoard.</string>
 
 </resources>
