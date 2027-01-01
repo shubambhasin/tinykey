@@ -71,7 +71,7 @@
     <string name="setup_step1_title">"सक्षम पार्नुहोस् %s"</string>
     <string name="setup_step1_instruction">"कृपया आफ्नो भाषा र इनपुट सम्बन्धी सेटिङहरूमा \"%s\" अनुप्रयोगलाई जाँच गर्नुहोस्। यस कारबाहीले अनुप्रयोगलाई तपाईँको यन्त्रमा सञ्चालन हुन आधिकार प्रदान गर्ने छ।"</string>
     <string name="setup_step1_action">"सेटिङहरूमा सक्षम पार्नुहोस्"</string>
-    <string name="setup_step2_title">%sमा स्विच गर्नुहोस्\"</string>
+    <string name="setup_step2_title">%sमा स्विच गर्नुहोस्</string>
     <string name="setup_step2_instruction">"त्यसपछि, \"%s\" लाई तपाईँको सक्रिय पाठ इनपुट विधिका रूपमा चयन गर्नुहोस्।"</string>
     <string name="setup_step2_action">"इनपुट विधि स्विच गर्नुहोस्"</string>
     <string name="setup_step3_title">"बधाई छ, तपाईँले सेट पुरा गर्नुभयो!"</string>

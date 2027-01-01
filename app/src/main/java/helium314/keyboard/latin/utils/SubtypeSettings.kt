@@ -230,12 +230,10 @@ object SubtypeSettings {
         } else {
             systemSubtypes.addAll(subtypes)
         }
-        // Hindi is on from the start, beside the phone's own languages, so that switching to it (and dictating
-        // in it) needs no trip to the settings.
-        // Of the Hindi keyboards, the one typed in Latin letters: it needs no new layout to be learned.
-        val hindiKeyboards = resourceSubtypesByLocale[Locale("hi")].orEmpty()
-        val hindi = hindiKeyboards.firstOrNull { it.extraValue.contains("hi_translit") } ?: hindiKeyboards.firstOrNull()
-        if (hindi != null && systemSubtypes.none { it.locale().language == "hi" }) systemSubtypes.add(hindi)
+        // Where the phone is set to Hindi or to India, the Hindi keyboard typed in Latin letters is on from the
+        // start, so that switching to it needs no trip to the settings. Elsewhere it is there to be added.
+        val hindi = resourceSubtypesByLocale[Locale("hi")].orEmpty().firstOrNull { it.extraValue.contains(HINDI_TRANSLITERATION) }
+        if (hindi != null && offersHindiByDefault(systemLocales) && hindi !in systemSubtypes) systemSubtypes.add(hindi)
         return systemSubtypes
     }
 
@@ -314,3 +312,12 @@ object SubtypeSettings {
     private val systemSubtypes = mutableListOf<InputMethodSubtype>()
     private val TAG = SubtypeSettings::class.simpleName
 }
+
+private const val HINDI_TRANSLITERATION = "hi_translit"
+
+/**
+ * Whether the Hindi keyboard typed in Latin letters is turned on without being asked for: on phones set to Hindi or
+ * to a language of India. Everyone else can add it under Languages & Layouts.
+ */
+internal fun offersHindiByDefault(systemLocales: Collection<Locale>): Boolean =
+    systemLocales.any { it.language == "hi" || it.country == "IN" }

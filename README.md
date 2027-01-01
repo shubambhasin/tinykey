@@ -33,7 +33,8 @@ In the regular build, a switch under Settings › Voice typing languages turns d
   language and switches by itself if you are clearly speaking another one you have turned on and downloaded. Hindi
   keeps English words in English when you mix the two.
 - **Voice commands.** Say "new line", "new paragraph", "delete that" or "stop listening" after a pause.
-- **Hindi in English letters.** On the Hindi keyboard, type "namaste" and get नमस्ते. Everyday spellings work the way
+- **Hindi in English letters.** On the Hindi keyboard (on by default where the phone is set to Hindi or India, and
+  under Languages & Layouts elsewhere), type "namaste" and get नमस्ते. Everyday spellings work the way
   people write them: "nahi", "accha" or "acha", "kya haal hai".
 - **A separate-key look** by default, in light (Frost) and dark (Graphite).
 

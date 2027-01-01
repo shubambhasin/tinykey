@@ -13,7 +13,7 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
   covers the keys, and dictation ends by itself after 5 seconds of silence (8 if nothing was said).
 - **Languages.** Dictation starts in the keyboard's language. English, Russian and Ukrainian share one model; Hindi,
   Marathi and Urdu share another. When several dictation languages are turned on as keyboards, tinylid listens to
-  the first seconds and dictation restarts in the right one, replaying what was said. Hindi is enabled by default.
+  the first seconds and dictation restarts in the right one, replaying what was said. The Hindi keyboard is on by default only where the phone is set to Hindi or to India.
 - **Languages on demand.** Only the English/Russian/Ukrainian model ships in the app. `assets/voice/catalog.json`
   (built by `tools/voice_catalog`) lists every other language with the size and SHA-256 of its model at one fixed
   revision of the TinyASR repository. `voice/VoiceModelDownloads.kt` is the only code that touches the network: it
@@ -33,9 +33,12 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
   recorder that dies (a headset unplugged) is reopened once. Other failures are saved as a report on the phone, which
   the settings offer to share; the app cannot send anything itself.
 - **Hindi transliteration.** A Hindi keyboard with QWERTY keys (`CombiningRules=hi_translit`) that writes Devanagari,
-  and is the Hindi keyboard enabled by default. `event/HindiTransliterator.kt` looks each word up by a rough
+  and is turned on by default on phones set to Hindi or to India. `event/HindiTransliterator.kt` looks each word up by a rough
   "skeleton" of its sounds in `assets/hi_translit.tsv`, so loose everyday spellings work, and converts unknown words
   by sound. `tools/hindi_translit/` builds that file and says where its data comes from.
+- **Setup screen.** Redesigned, and translated into 16 languages: its texts live in
+  `tools/translations/setup_screen.py`, which writes `res/values*/tinykey_setup.xml`. The translations have not
+  been reviewed by native speakers.
 - **Look.** Separate rounded keys by default, in two new colour themes: Frost (light) and Graphite (dark).
 - **64-bit only.** The speech library is not built for 32-bit processors.
 

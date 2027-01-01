@@ -67,8 +67,8 @@
     <string name="setup_welcome_title">"እንኳን ወደ %s በደህና መጡ"</string>
     <string name="setup_welcome_additional_description">"በጣት ምልክት መተየብ"</string>
     <string name="setup_start_action">"ጀምር"</string>
-    <string name="setup_steps_title">%sን በማዋቀር ላይ\"</string>
-    <string name="setup_step1_title">%sን ያንቁ\"</string>
+    <string name="setup_steps_title">%sን በማዋቀር ላይ</string>
+    <string name="setup_step1_title">%sን ያንቁ</string>
     <string name="setup_step1_instruction">እባክዎ %s»ን በእርስዎ የቋንቋ እና ግቤት ቅንብሮች ውስጥ መኖሩን ያረጋግጡት። ይሄ እሱ በመሣሪያዎ ላይ እንዲሄድ ይፈቅድለታል።\"</string>
     <string name="setup_step1_action">"በቅንብሮች ውስጥ ያንቁ"</string>
     <string name="setup_step2_title">"ወደ %s ይቀይሩ"</string>
