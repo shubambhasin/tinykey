@@ -32,8 +32,8 @@ object DebugFlags {
 }
 
 /**
- * Reports of things that went wrong, kept as files on the phone. The app has no internet access, so a report only
- * leaves the phone if the user shares it from the settings.
+ * Reports of things that went wrong, kept as files on the phone. The app never sends them: a report only leaves the
+ * phone if the user shares it from the settings.
  */
 object CrashReports {
     /** Records a failure the app recovered from, such as voice typing stopping on an error. */

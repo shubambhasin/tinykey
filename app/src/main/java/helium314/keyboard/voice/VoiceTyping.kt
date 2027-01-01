@@ -130,7 +130,7 @@ class VoiceTyping(
             mainThread.post { showMessage(e.messageResource) }
         } catch (e: Exception) {
             Log.e(TAG, "voice typing failed", e)
-            // Kept on the phone; the app's settings offer to share it (it cannot send anything itself).
+            // Kept on the phone; the app's settings offer to share it (it never sends one itself).
             CrashReports.write(context, "Voice typing failed", e)
             mainThread.post { showMessage(R.string.voice_typing_failed) }
         } finally {
@@ -198,7 +198,7 @@ class VoiceTyping(
             val codes = candidates.joinToString(",") { it.code }
             val answer = TinyAsr.nativeDetectLanguage(languageId, heard, heardCount, codes) ?: return null
             val (code, confidence) = answer.split(' ')
-            return VoiceLanguage.ofCode(code)?.let { it to confidence.toFloat() }
+            return candidates.firstOrNull { it.code == code }?.let { it to confidence.toFloat() }
         }
     }
 

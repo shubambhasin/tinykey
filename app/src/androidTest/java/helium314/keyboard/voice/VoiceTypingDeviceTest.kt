@@ -4,6 +4,7 @@ package helium314.keyboard.voice
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import helium314.keyboard.latin.R
+import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.nio.ByteBuffer
@@ -25,6 +26,13 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class VoiceTypingDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val catalog = VoiceCatalog.get(instrumentation.targetContext)
+    private val english = catalog.english
+    private val hindi = catalog.ofCode("hi")!!
+
+    /** Hindi is a download: the tests that need it are skipped until it is on the device (see TINYKEY.md). */
+    private fun assumeHindiIsInstalled() =
+        Assume.assumeTrue("the Hindi voice model is not downloaded", VoiceModelFiles(instrumentation.targetContext).isInstalled(hindi))
 
     /** What one dictation told its listener. */
     private class Heard : VoiceTyping.Listener {
@@ -81,7 +89,7 @@ class VoiceTypingDeviceTest {
     }
 
     @Test fun englishSpeechIsWrittenAndDictationStopsByItself() {
-        val heard = dictate(Recording("english.pcm"), VoiceLanguage.ENGLISH)
+        val heard = dictate(Recording("english.pcm"), english)
         val text = heard.text.toString()
         for (word in listOf("weather", "Bangalore", "tickets", "Mumbai", "Friday")) {
             assertTrue(word in text, "\"$word\" is missing from: $text")
@@ -91,21 +99,23 @@ class VoiceTypingDeviceTest {
     }
 
     @Test fun hindiSpokenWithTheEnglishKeyboardIsRedoneInHindi() {
-        val heard = dictate(Recording("hindi.pcm"), VoiceLanguage.ENGLISH, alternatives = listOf(VoiceLanguage.HINDI))
-        assertEquals(listOf(VoiceLanguage.HINDI), heard.corrections)
-        assertEquals(VoiceLanguage.HINDI, heard.endedIn)
+        assumeHindiIsInstalled()
+        val heard = dictate(Recording("hindi.pcm"), english, alternatives = listOf(hindi))
+        assertEquals(listOf(hindi), heard.corrections)
+        assertEquals(hindi, heard.endedIn)
         val text = heard.text.toString()
         for (word in listOf("मौसम", "बहुत", "मुंबई")) assertTrue(word in text, "\"$word\" is missing from: $text")
     }
 
     @Test fun englishSpokenWithBothKeyboardsStaysEnglish() {
-        val heard = dictate(Recording("english.pcm"), VoiceLanguage.ENGLISH, alternatives = listOf(VoiceLanguage.HINDI))
+        assumeHindiIsInstalled()
+        val heard = dictate(Recording("english.pcm"), english, alternatives = listOf(hindi))
         assertTrue(heard.corrections.isEmpty(), "switched to ${heard.corrections}")
         assertTrue("Mumbai" in heard.text.toString())
     }
 
     @Test fun silenceStopsDictationWithoutWritingAnything() {
-        val heard = dictate(Recording(null), VoiceLanguage.ENGLISH)
+        val heard = dictate(Recording(null), english)
         assertEquals("", heard.text.toString().trim())
     }
 
@@ -116,7 +126,7 @@ class VoiceTypingDeviceTest {
             override fun close() = Unit
             override fun read(chunk: ShortArray): Int = throw VoiceInterrupted(R.string.voice_typing_microphone_taken)
         }
-        val heard = dictate(taken, VoiceLanguage.ENGLISH)
+        val heard = dictate(taken, english)
         assertEquals("", heard.text.toString())
     }
 }

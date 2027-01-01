@@ -1,9 +1,9 @@
-TinyKey is a keyboard with voice typing that runs entirely on your phone. It has no internet permission, so nothing you say or type can leave the device, and dictation works offline.
+TinyKey is a keyboard with voice typing that runs entirely on your phone. What you say and type never leaves the device, and dictation works offline. The internet is used only to download a voice language when you ask for one.
 
 Features:
 <ul>
   <li>Offline voice typing: words appear as you speak, with punctuation and capital letters</li>
-  <li>English and Hindi, plus Russian, Ukrainian, Marathi and Urdu; dictation follows the keyboard's language</li>
+  <li>94 languages and script variants: English, Russian and Ukrainian included, the rest (Hindi among them) a one-time download each</li>
   <li>A separate-key look in light and dark</li>
   <li>Emoji, clipboard history, themes, autocorrect, one-handed and split modes, and many more settings</li>
 </ul>

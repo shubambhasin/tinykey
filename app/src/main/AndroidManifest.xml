@@ -13,8 +13,11 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Voice typing. Speech is recognized on the device; the app has no internet permission. -->
+    <!-- Voice typing. Speech is recognized on the device. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Used only to download voice typing languages when the user asks (voice/VoiceModelDownloads.kt).
+         Nothing the user types or says is ever sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application android:label="@string/english_ime_name"
             android:name="helium314.keyboard.latin.App"
@@ -87,6 +90,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
         </activity>
+
+        <activity android:name="helium314.keyboard.voice.VoiceLanguagesActivity" android:exported="false"
+            android:theme="@style/platformActivityTheme" android:label="@string/voice_languages_title"/>
 
         <activity android:name="helium314.keyboard.voice.VoicePermissionActivity" android:exported="false"
             android:theme="@style/TransparentActivityTheme" android:excludeFromRecents="true" android:noHistory="true"/>

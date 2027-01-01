@@ -74,7 +74,7 @@
     <!-- Voice typing (English only for now, so not yet in the translated string files) -->
     <!-- Setup screen (English only for now) -->
     <string name="welcome_headline" translatable="false">Just say it.</string>
-    <string name="welcome_subtitle" translatable="false">TinyKey turns your voice into text right on your phone. Nothing is sent anywhere, and it works without internet.</string>
+    <string name="welcome_subtitle" translatable="false">TinyKey turns your voice into text right on your phone. What you say never leaves the phone, and it works without internet.</string>
     <string name="welcome_tag_offline" translatable="false">Offline</string>
     <string name="welcome_tag_private" translatable="false">Private</string>
     <string name="welcome_tag_languages" translatable="false">English + हिन्दी</string>
@@ -86,10 +86,23 @@
     <string name="voice_panel_listening" translatable="false">Listening · %s</string>
     <string name="voice_panel_stop" translatable="false">Stop listening</string>
     <string name="voice_panel_hint" translatable="false">Say “new line” or “delete that”. Stops by itself when you pause.</string>
+    <string name="voice_languages_title" translatable="false">Voice typing languages</string>
+    <string name="voice_languages_summary" translatable="false">Download more languages to dictate in</string>
+    <string name="voice_languages_explanation" translatable="false">English, Russian and Ukrainian come with TinyKey. Other languages are downloaded once from Hugging Face, about 35 MB each, and then work offline. Downloading languages is the only thing TinyKey uses the internet for: what you say and type never leaves your phone.</string>
+    <string name="voice_languages_search" translatable="false">Search languages</string>
+    <string name="voice_language_download" translatable="false">Download</string>
+    <string name="voice_language_retry" translatable="false">Try again</string>
+    <string name="voice_language_delete" translatable="false">Remove</string>
+    <string name="voice_language_included" translatable="false">Comes with TinyKey</string>
+    <string name="voice_language_installed" translatable="false">On this phone</string>
+    <string name="voice_language_size" translatable="false">%d MB download</string>
+    <string name="voice_language_downloading" translatable="false">Downloading… %d%%</string>
+    <string name="voice_language_failed" translatable="false">The download didn\'t finish. Check your connection and try again.</string>
+    <string name="voice_language_needed" translatable="false">%s voice typing needs a one-time download</string>
     <string name="voice_typing_in_call" translatable="false">Voice typing can\'t listen during a call</string>
     <string name="voice_typing_microphone_taken" translatable="false">Voice typing stopped: another app is using the microphone</string>
     <string name="problem_report_title" translatable="false">TinyKey had a problem</string>
-    <string name="problem_report_message" translatable="false">A report of it was saved on this phone. Nothing has been sent: TinyKey has no internet access. If you share the report, the problem can be fixed. It holds technical details of what the keyboard was doing, so have a look before you send it.</string>
+    <string name="problem_report_message" translatable="false">A report of it was saved on this phone. Nothing has been sent: TinyKey never sends anything about you or what you type. If you share the report, the problem can be fixed. It holds technical details of what the keyboard was doing, so have a look before you send it.</string>
     <string name="problem_report_share" translatable="false">Share report</string>
     <string name="problem_report_delete" translatable="false">Delete</string>
     <string name="problem_report_later" translatable="false">Not now</string>

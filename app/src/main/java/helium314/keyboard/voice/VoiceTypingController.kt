@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.voice
 
+import android.content.Intent
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.Toast
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
@@ -35,13 +38,22 @@ class VoiceTypingController(private val ime: LatinIME) : VoiceTyping.Listener {
         if (voiceTyping.isListening) return voiceTyping.stop()
         // The word being typed becomes final first, so dictation never overwrites it.
         ime.commitTypedWordForVoiceTyping()
-        // Dictation starts in the language of the keyboard in use. If other keyboards the user has turned on can
-        // be dictated in too, the first seconds of speech decide between them.
-        val language = VoiceLanguage.forKeyboard(RichInputMethodManager.getInstance().currentSubtypeLocale.language)
+        // Dictation starts in the language of the keyboard in use; English when there is no voice model for it.
+        val catalog = VoiceCatalog.get(ime)
+        val files = VoiceModelFiles(ime)
+        val language = catalog.forKeyboard(RichInputMethodManager.getInstance().currentSubtypeLocale) ?: catalog.english
+        if (!files.isInstalled(language)) {
+            // Only English comes inside the app. Say what is missing and open the screen that downloads it.
+            Toast.makeText(ime, ime.getString(R.string.voice_language_needed, language.displayName), Toast.LENGTH_LONG).show()
+            ime.startActivity(VoiceLanguagesActivity.intent(ime, language).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        // If other keyboards the user has turned on can be dictated in too (and are on the phone), the first
+        // seconds of speech decide between them.
         val alternatives = SubtypeSettings.getEnabledSubtypes()
-            .mapNotNull { VoiceLanguage.ofCode(it.locale().language) }
+            .mapNotNull { catalog.forKeyboard(it.locale()) }
             .distinct()
-            .filter { it != language }
+            .filter { it != language && files.isInstalled(it) }
         voiceTyping.start(language, alternatives)
     }
 

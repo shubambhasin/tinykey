@@ -76,7 +76,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         }
         ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute { cleanUnusedMainDicts(this) }
         // Every report is offered, not only in debug builds: it is the only way a problem can be passed on,
-        // since the app cannot send anything itself.
+        // since the app never sends one itself.
         crashReportFiles.value = findCrashReports(false)
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         if (!UncachedInputMethodManagerUtils.isThisImeCurrent(this, imm))

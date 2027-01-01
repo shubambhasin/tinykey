@@ -1,33 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.voice
 
-import android.content.Context
 import org.json.JSONArray
-import java.io.File
-
-/**
- * A language voice typing can recognize. [code] is what the library takes; several languages share one model file.
- */
-enum class VoiceLanguage(val code: String, val modelFile: String) {
-    ENGLISH("en", "en-ru-uk.tzf"),
-    RUSSIAN("ru", "en-ru-uk.tzf"),
-    UKRAINIAN("uk", "en-ru-uk.tzf"),
-    HINDI("hi", "hi-mr-ur.tzf"),
-    MARATHI("mr", "hi-mr-ur.tzf"),
-    URDU("ur", "hi-mr-ur.tzf");
-
-    /** The language's name in itself, as on the space bar: "English", "हिन्दी". */
-    val displayName: String
-        get() = java.util.Locale(code).let { locale -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) } }
-
-    companion object {
-        /** The language spoken with a keyboard of this language; English when voice typing has no model for it. */
-        fun forKeyboard(keyboardLanguage: String): VoiceLanguage =
-            entries.firstOrNull { it.code == keyboardLanguage } ?: ENGLISH
-
-        fun ofCode(code: String): VoiceLanguage? = entries.firstOrNull { it.code == code }
-    }
-}
 
 /** One recognized word. [joinsPrevious] is true when it is written without a space before it. */
 class VoiceWord(val text: String, val joinsPrevious: Boolean)
@@ -97,28 +71,5 @@ object TinyAsr {
             text.append(word.text)
         }
         return text.toString()
-    }
-}
-
-/**
- * The model files. They ship inside the app, but the library reads them from a path, so they are copied to private
- * storage on first use.
- */
-class VoiceModelFiles(private val context: Context) {
-    fun model(language: VoiceLanguage): File = stored(language.modelFile)
-    val voiceDetector: File get() = stored("silero_vad.onnx")
-    val languageId: File get() = stored("tinylid.bin")
-
-    private fun stored(name: String): File {
-        val folder = File(context.filesDir, "voice").apply { mkdirs() }
-        val file = File(folder, name)
-        if (file.exists()) return file
-        // Copy to a temporary name, so an interrupted copy is never mistaken for the model.
-        val partial = File(folder, "$name.part")
-        context.assets.open("voice/$name").use { source ->
-            partial.outputStream().use { source.copyTo(it) }
-        }
-        check(partial.renameTo(file)) { "could not store $name" }
-        return file
     }
 }

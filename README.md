@@ -1,7 +1,8 @@
 # TinyKey
 
-An Android keyboard with voice typing that runs entirely on the phone. The app has no internet permission, so nothing
-you say or type can leave the device, and dictation works offline.
+An Android keyboard with voice typing that runs entirely on the phone. What you say and type never leaves the
+device, and dictation works offline. The app uses the internet for one thing only: downloading a voice language when
+you ask for one.
 
 <p>
   <img src="docs/keyboard-light.png" alt="TinyKey in its light theme" width="320">
@@ -23,9 +24,10 @@ Get the latest APK from [Releases](https://github.com/shubambhasin/tinykey/relea
 
 - **Offline voice typing.** Tap the mic, or hold it and talk. Words appear as you speak, with punctuation and capital
   letters. A panel with a sound-level meter covers the keys while it listens, and it stops by itself when you pause.
-- **English and Hindi**, plus Russian, Ukrainian, Marathi and Urdu. Dictation starts in the keyboard's language and
-  switches by itself if you are clearly speaking another one you have turned on. Hindi keeps English words in English
-  when you mix the two.
+- **94 languages and script variants.** English, Russian and Ukrainian come inside the app; the others, Hindi among
+  them, are a one-time download of about 35 MB each from the app's settings. Dictation starts in the keyboard's
+  language and switches by itself if you are clearly speaking another one you have turned on and downloaded. Hindi
+  keeps English words in English when you mix the two.
 - **Voice commands.** Say "new line", "new paragraph", "delete that" or "stop listening" after a pause.
 - **Hindi in English letters.** On the Hindi keyboard, type "namaste" and get नमस्ते. Everyday spellings work the way
   people write them: "nahi", "accha" or "acha", "kya haal hai".

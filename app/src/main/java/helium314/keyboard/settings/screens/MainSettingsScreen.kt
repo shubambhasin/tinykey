@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import helium314.keyboard.voice.VoiceLanguagesActivity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.latin.R
@@ -59,6 +60,13 @@ fun MainSettingsScreen(
                     description = enabledSubtypes.joinToString(", ") { it.displayName() },
                     onClick = onClickLanguage,
                     icon = R.drawable.ic_settings_languages
+                ) { NextScreenIcon() }
+                val context = LocalContext.current
+                Preference(
+                    name = stringResource(R.string.voice_languages_title),
+                    description = stringResource(R.string.voice_languages_summary),
+                    onClick = { context.startActivity(VoiceLanguagesActivity.intent(context)) },
+                    icon = R.drawable.sym_keyboard_voice_lxx
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_preferences),

@@ -1,8 +1,8 @@
 # TinyKey
 
 TinyKey is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard) (v4.2) with voice typing that runs entirely on
-the phone. The app has no internet permission: speech is recognized on the device with
-[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), so dictation works offline.
+the phone: speech is recognized on the device with [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), so
+dictation works offline. The app's one use of the internet is downloading voice languages (see below).
 
 Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 
@@ -14,6 +14,12 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 - **Languages.** Dictation starts in the keyboard's language. English, Russian and Ukrainian share one model; Hindi,
   Marathi and Urdu share another. When several dictation languages are turned on as keyboards, tinylid listens to
   the first seconds and dictation restarts in the right one, replaying what was said. Hindi is enabled by default.
+- **Languages on demand.** Only the English/Russian/Ukrainian model ships in the app. `assets/voice/catalog.json`
+  (built by `tools/voice_catalog`) lists every other language with the size and SHA-256 of its model at one fixed
+  revision of the TinyASR repository. `voice/VoiceModelDownloads.kt` is the only code that touches the network: it
+  fetches a model the user asked for from Hugging Face and keeps it only if size and checksum match. The settings
+  screen "Voice typing languages" downloads and removes them; pressing the mic for a language that is not on the
+  phone opens it.
 - **Voice commands.** "new line", "new paragraph", "delete that" and "stop listening", as whole utterances; the
   phrases (English and Hindi) are in `voice/VoiceCommand.kt`.
 - **Interruptions.** A call, or another app taking the microphone, ends dictation with a message saying why. A
@@ -33,7 +39,7 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 | `app/src/main/java/helium314/keyboard/voice/` | Microphone capture, the recognition thread, language check, commands, text insertion, the listening panel |
 | `app/src/main/jni/voice/tinyasr_jni.c` | JNI bridge to the library |
 | `app/src/main/jni/voice/prebuilt/<abi>/libtinyasr.a` | The TinyASR library, prebuilt per processor type |
-| `app/src/main/assets/voice/` | The speech models and the voice-activity detector, unpacked |
+| `app/src/main/assets/voice/` | The bundled speech model, the voice-activity detector, the language-ID model and the language catalog |
 
 The hooks into HeliBoard itself are small: `LatinIME.java` (mic key, cursor updates while dictating),
 `SuggestionStripView.kt` (mic colour and meter), `InputAttributes.java` (the mic key is always available).
@@ -48,7 +54,8 @@ Unit tests, on the computer (voice commands, the library's JSON, Hindi translite
 
 Device tests (`app/src/androidTest`) run the real speech library on a phone or emulator with recorded speech in place
 of the microphone: English dictation, Hindi detected and redone when the English keyboard is up, the automatic stop,
-and losing the microphone. `./gradlew connectedDebugNoMinifyAndroidTest` does not work for them: HeliBoard shuts its
+and losing the microphone. The two Hindi tests are skipped unless the Hindi model has been downloaded in the test
+build (open its "Voice typing languages" screen once). `./gradlew connectedDebugNoMinifyAndroidTest` does not work for them: HeliBoard shuts its
 process down when it starts while not enabled as a keyboard, which kills the test run. Install, enable, then run:
 
 ```bash
@@ -96,9 +103,8 @@ Copy `target/<target>/release/libtinyasr.a` to `app/src/main/jni/voice/prebuilt/
 `include/tinyasr.h` to `app/src/main/jni/voice/`. A static library needs no NDK linker, only the Rust standard library
 for those targets.
 
-## Adding a dictation language
+## Updating the dictation languages
 
-1. Download its model from the TinyASR repository (`models/<name>.tzf.gz`), unpack it into `app/src/main/assets/voice/`.
-2. Add a line for it to `VoiceLanguage` in `voice/TinyAsr.kt`, with the language code the model uses.
-
-Each model adds about 40 MB to the app.
+`python3 tools/voice_catalog/make_catalog.py <languages.json> [revision]` rebuilds the catalog from a list of
+languages and a revision of the TinyASR repository. To ship a model inside the app instead of offering it as a
+download, unpack its `.tzf.gz` into `app/src/main/assets/voice/`; each adds about 40 MB.
