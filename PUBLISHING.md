@@ -4,15 +4,14 @@ What is ready, and what only the owner of the accounts can do.
 
 ## GitHub releases
 
-Each release carries two APKs built from the same commit and signed with the same key:
+Each release carries one APK: `TinyKey-<version>.apk`, built with `./gradlew assembleRelease`.
 
-| File | Build | For |
-| --- | --- | --- |
-| `TinyKey-<version>.apk` | `./gradlew assembleRelease` | Most people. Can download voice languages. |
-| `TinyKey-<version>-offline.apk` | `./gradlew assembleOffline` | People who want Android to guarantee the app never connects. No internet permission; languages are added from files. |
-
-Both need `keystore.properties` (not in git) to be signed. Keep the keystore and its password backed up: an update
+It needs `keystore.properties` (not in git) to be signed. Keep the keystore and its password backed up: an update
 signed with a different key cannot be installed over an existing copy.
+
+A second build type, `./gradlew assembleOffline`, makes the same app without the internet permission, with voice
+languages added from files. It is kept in the source for people who want it and for F-Droid, but it is not attached
+to releases (0.5.0 to 0.5.2 carried it).
 
 ## F-Droid
 

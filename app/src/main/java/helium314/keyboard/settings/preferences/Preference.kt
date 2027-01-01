@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.preferences
 
+import android.graphics.drawable.VectorDrawable
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +23,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -34,18 +46,58 @@ import helium314.keyboard.latin.utils.previewDark
 
 // partially taken from StreetComplete / SCEE
 
+/** True inside a [PreferenceGroup]: rows then draw themselves as the tiles of one rounded card. */
+val LocalInPreferenceGroup = staticCompositionLocalOf { false }
+
+/** Rows shown as one card: each row is a tile, and only the card's outer corners are fully rounded. */
+@Composable
+fun PreferenceGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalInPreferenceGroup provides true) {
+        Column(
+            modifier = modifier
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content
+        )
+    }
+}
+
 @Composable
 fun PreferenceCategory(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Column {
-        HorizontalDivider()
-        Text(
-            text = title,
-            modifier = modifier.padding(top = 12.dp, start = 16.dp, end = 8.dp, bottom = 8.dp),
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.titleSmall
+    Text(
+        text = title,
+        modifier = modifier.padding(top = 18.dp, start = 32.dp, end = 24.dp, bottom = 6.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelLarge
+    )
+}
+
+/** The icon of a row, on a rounded tile. [tint] gives the tile a color of its own, as on the main screen. */
+@Composable
+private fun PreferenceIcon(@DrawableRes icon: Int, name: String, tint: Color?) {
+    val isVector = ContextCompat.getDrawable(LocalContext.current, icon) is VectorDrawable
+    if (!isVector) {
+        Box(Modifier.clip(RoundedCornerShape(13.dp))) { IconOrImage(icon, name, 40) }
+        return
+    }
+    Box(
+        Modifier
+            .size(40.dp)
+            .background(tint ?: MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(13.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon), null, Modifier.size(22.dp),
+            tint = if (tint != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 }
@@ -57,21 +109,26 @@ fun Preference(
     modifier: Modifier = Modifier,
     description: String? = null,
     @DrawableRes icon: Int? = null,
+    iconTint: Color? = null,
     value: @Composable (RowScope.() -> Unit)? = null,
 ) {
+    val inGroup = LocalInPreferenceGroup.current
+    val tile = if (inGroup) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(5.dp))
+        else Modifier
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .then(tile)
             .clickable { onClick() }
-            .heightIn(min = 44.dp)
-            .padding(vertical = 10.dp, horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = 60.dp)
+            .padding(vertical = 12.dp, horizontal = if (inGroup) 16.dp else 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null)
-            IconOrImage(icon, name, 32)
+            PreferenceIcon(icon, name, iconTint)
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.bodyLarge)
+            Text(text = name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
             if (description != null) {
                 CompositionLocalProvider(
                     LocalTextStyle provides MaterialTheme.typography.bodyMedium,

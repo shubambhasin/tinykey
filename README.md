@@ -16,9 +16,9 @@ TinyKey adds on-device voice typing and a different default look. See [Credits](
 
 Get the latest APK from [Releases](https://github.com/shubambhasin/tinykey/releases). It needs a 64-bit Android phone.
 
-There are two builds of each version. `TinyKey-<version>.apk` is the one most people want. `TinyKey-<version>-offline.apk`
-has no internet permission at all, so Android guarantees it never connects; languages are added to it from files.
-In the regular build, a switch under Settings › Voice typing languages turns downloads off.
+TinyKey uses the internet only to download a voice language you ask for, and a switch under
+Settings › Voice typing languages turns even that off. A build with no internet permission at all can be made from
+source with `./gradlew assembleOffline`; it is not published with releases.
 
 1. Open the APK and allow installing from that source.
 2. Open TinyKey and follow the two setup steps to enable it and select it as your keyboard.

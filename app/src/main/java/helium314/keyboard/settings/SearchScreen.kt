@@ -32,6 +32,13 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.Color
+import helium314.keyboard.settings.preferences.PreferenceGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,18 +80,26 @@ fun SearchSettingsScreen(
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
-                        settings.forEach {
-                            if (it is Int) {
-                                PreferenceCategory(stringResource(it))
-                            } else {
-                                // this only animates appearing prefs
-                                // a solution would be using a list(visible to key)
-                                AnimatedVisibility(visible = it != null) {
-                                    if (it != null)
-                                        SettingsActivity.settingsContainer[it]?.Preference()
+                        // Each category becomes a card of its own. Hidden settings (null) are left out;
+                        // the card animates its size when one appears or goes.
+                        val sections = mutableListOf<Pair<Int?, MutableList<Any>>>()
+                        settings.filterNotNull().forEach {
+                            if (it is Int) sections.add(it to mutableListOf())
+                            else {
+                                if (sections.isEmpty()) sections.add(null to mutableListOf())
+                                sections.last().second.add(it)
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        sections.filter { it.second.isNotEmpty() }.forEach { (category, keys) ->
+                            if (category != null) PreferenceCategory(stringResource(category))
+                            PreferenceGroup {
+                                keys.forEach { settingKey ->
+                                    key(settingKey) { SettingsActivity.settingsContainer[settingKey]?.Preference() }
                                 }
                             }
                         }
+                        Spacer(Modifier.height(24.dp))
                     }
                     // lazyColumn has janky scroll for a while (not sure why compose gets smoother after a while)
                     // maybe related to unnecessary recompositions? but even for just displaying text it's there
@@ -106,7 +121,7 @@ fun SearchSettingsScreen(
             }
         },
         filteredItems = { SettingsActivity.settingsContainer.filter(it) },
-        itemContent = { it.Preference() }
+        itemContent = { PreferenceGroup(Modifier.padding(vertical = 0.dp)) { it.Preference() } }
     )
 }
 
@@ -139,12 +154,13 @@ fun <T: Any?> SearchScreen(
                 else onClickBack()
             }
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.background,
             ) {
                 Column {
                     TopAppBar(
                         title = title,
                         windowInsets = WindowInsets(0),
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                         navigationIcon = {
                             BackButton {
                                 if (showSearch) setShowSearch(false)
@@ -185,7 +201,10 @@ fun <T: Any?> SearchScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
                         )
                     )
                 }
@@ -239,6 +258,7 @@ fun ExpandableSearchField(
                 else onSearchChange(TextFieldValue())
             }) { CloseIcon(android.R.string.cancel) } },
             singleLine = true,
+            shape = RoundedCornerShape(28.dp),
             colors = colors,
             textStyle = contentTextDirectionStyle,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)

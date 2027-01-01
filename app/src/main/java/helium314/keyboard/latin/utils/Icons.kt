@@ -4,6 +4,9 @@ package helium314.keyboard.latin.utils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -22,7 +25,8 @@ import helium314.keyboard.latin.R
 fun NextScreenIcon() {
     Icon(
         painterResource(R.drawable.ic_arrow_left), null,
-        if (LocalLayoutDirection.current == LayoutDirection.Ltr) Modifier.scale(-1f, 1f) else Modifier
+        (if (LocalLayoutDirection.current == LayoutDirection.Ltr) Modifier.scale(-1f, 1f) else Modifier).size(18.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
     )
 }
 

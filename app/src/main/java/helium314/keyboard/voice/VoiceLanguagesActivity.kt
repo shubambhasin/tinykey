@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,11 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +53,7 @@ import kotlin.concurrent.thread
  */
 class VoiceLanguagesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val wanted = intent.getStringExtra(EXTRA_LANGUAGE_CODE)
         setContent {
@@ -96,15 +102,19 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
         .sortedWith(compareBy({ it.code != wantedCode }, { it !in installed }, { it.localizedLabel }))
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.voice_languages_title), style = MaterialTheme.typography.headlineSmall)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.voice_languages_title), style = MaterialTheme.typography.headlineMedium)
             Text(
                 stringResource(if (hasInternetPermission) R.string.voice_languages_explanation else R.string.voice_languages_explanation_offline),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (hasInternetPermission) {
                 // The kill switch: off, the app opens no connection at all.
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.voice_internet_switch), style = MaterialTheme.typography.titleMedium)
                         Text(
@@ -119,16 +129,25 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { filePicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.voice_import_button)) }
+                FilledTonalButton(onClick = { filePicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.voice_import_button)) }
                 importMessage?.let { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
             }
-            OutlinedTextField(
+            TextField(
                 value = search, onValueChange = { search = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(R.string.voice_languages_search)) },
+                shape = RoundedCornerShape(28.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
             )
         }
-        HorizontalDivider()
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             items(shown, key = { it.code }) { language ->
                 LanguageRow(
                     language = language,
@@ -144,7 +163,6 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
                         deletions++
                     },
                 )
-                HorizontalDivider()
             }
         }
     }
@@ -157,7 +175,9 @@ private fun LanguageRow(
 ) {
     val megabytes = (packedBytes + 500_000) / 1_000_000
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(5.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -181,7 +201,7 @@ private fun LanguageRow(
             download is VoiceModelDownloads.State.Running -> TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
             isBundled -> Unit
             isInstalled -> TextButton(onClick = onDelete) { Text(stringResource(R.string.voice_language_delete)) }
-            else -> OutlinedButton(onClick = onDownload, enabled = canDownload) {
+            else -> FilledTonalButton(onClick = onDownload, enabled = canDownload) {
                 Text(stringResource(if (download is VoiceModelDownloads.State.Failed) R.string.voice_language_retry else R.string.voice_language_download))
             }
         }
