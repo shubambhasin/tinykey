@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.define.CrashReports
 import helium314.keyboard.latin.utils.Log
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
@@ -102,31 +103,34 @@ class VoiceTyping(
     private fun listenAndRecognize(audio: VoiceAudioSource, startLanguage: VoiceLanguage, alternatives: List<VoiceLanguage>) {
         var session = 0L
         var language = startLanguage
+        var capture: Capture? = null
         try {
             // Before anything else on this thread: the library's own threads inherit its cores.
             val threads = TinyAsr.nativePinToBigCores().coerceIn(1, 4)
             session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
             audio.open()
+            capture = Capture(audio)
 
             val check = if (alternatives.isEmpty()) null else LanguageCheck(listOf(language) + alternatives, threads)
-            val chunk = ShortArray(TinyAsr.SAMPLE_RATE / 10)   // 100 ms
-            val samples = FloatArray(chunk.size)
-            var lastSpeechAt = SystemClock.elapsedRealtime()
+            val samples = FloatArray(CHUNK_SAMPLES)
+            // Silence is counted in audio heard, not in time passed: while a long sentence is being worked out no
+            // words arrive for seconds, and that is not the speaker having stopped.
+            var heardSamples = 0L
+            var lastSpeechAtSample = 0L
             var hasSpoken = false
-            while (!stopRequested.get()) {
-                val count = audio.read(chunk)
-                var peak = 0f
-                for (i in 0 until count) {
-                    samples[i] = chunk[i] / 32768f
-                    peak = maxOf(peak, kotlin.math.abs(samples[i]))
-                }
-                mainThread.post { listener.onVoiceLevel(peak) }
+            while (!abandoned.get()) {
+                // Once asked to stop, no more audio is taken, but what was already said is still written.
+                if (stopRequested.get()) capture.stop()
+                val chunk = capture.next() ?: break
+                val count = chunk.size
+                for (i in 0 until count) samples[i] = chunk[i] / 32768f
+                heardSamples += count
 
                 val pushStarted = SystemClock.elapsedRealtime()
                 val events = TinyAsr.parseEvents(TinyAsr.nativePush(session, samples, count))
                 logIfSlow("recognizing 100 ms of audio", pushStarted)
                 if (events.any { it.hasWords }) {
-                    lastSpeechAt = SystemClock.elapsedRealtime()
+                    lastSpeechAtSample = heardSamples
                     hasSpoken = true
                 }
                 deliver(events)
@@ -142,11 +146,11 @@ class VoiceTyping(
                     mainThread.post { if (!abandoned.get()) listener.onVoiceLanguageCorrected(corrected) }
                     session = TinyAsr.nativeStartSession(loadedModels(language, threads), language.code, BEAM, LOW_CPU)
                     deliver(TinyAsr.parseEvents(TinyAsr.nativePush(session, check.heard, check.heardCount)))
-                    lastSpeechAt = SystemClock.elapsedRealtime()
+                    lastSpeechAtSample = heardSamples
                 }
 
-                val quietFor = SystemClock.elapsedRealtime() - lastSpeechAt
-                if (quietFor > (if (hasSpoken) STOP_AFTER_SPEECH_MS else STOP_WITHOUT_SPEECH_MS)) break
+                val quietForMs = (heardSamples - lastSpeechAtSample) * 1000 / TinyAsr.SAMPLE_RATE
+                if (quietForMs > (if (hasSpoken) STOP_AFTER_SPEECH_MS else STOP_WITHOUT_SPEECH_MS)) break
             }
         } catch (e: VoiceInterrupted) {
             // A call, or another app taking the microphone: say why dictation ended; nothing is wrong.
@@ -157,6 +161,7 @@ class VoiceTyping(
             CrashReports.write(context, "Voice typing failed", e)
             mainThread.post { showMessage(R.string.voice_typing_failed) }
         } finally {
+            runCatching { capture?.close() }
             runCatching { audio.close() }
             // Nothing here may stop the post below from running, or the keyboard would stay in "listening".
             val finished = session
@@ -231,6 +236,47 @@ class VoiceTyping(
         }
     }
 
+    /**
+     * Takes the audio on a thread of its own and keeps it until recognition asks for it. Recognition works in
+     * bursts: a long sentence can keep it busy for seconds, and audio read by that same thread would be lost once
+     * the recorder's buffer was full. Here nothing is lost, and the level meter keeps moving meanwhile.
+     */
+    private inner class Capture(private val audio: VoiceAudioSource) {
+        private val waiting = LinkedBlockingQueue<Any>()   // chunks (ShortArray), then END or what ended the audio
+        private val stopped = AtomicBoolean(false)
+        private val reader = thread(name = "VoiceCapture") {
+            try {
+                while (!stopped.get()) {
+                    val chunk = ShortArray(CHUNK_SAMPLES)
+                    val count = audio.read(chunk)
+                    var peak = 0
+                    for (i in 0 until count) peak = maxOf(peak, kotlin.math.abs(chunk[i].toInt()))
+                    mainThread.post { listener.onVoiceLevel(peak / 32768f) }
+                    waiting.put(if (count == chunk.size) chunk else chunk.copyOf(count))
+                }
+                waiting.put(END)
+            } catch (e: Throwable) {
+                waiting.put(e)
+            }
+        }
+
+        /** The next 100 ms of audio, waiting for it; null when the audio has ended. Throws what ended it, if anything. */
+        fun next(): ShortArray? = when (val item = waiting.take()) {
+            is ShortArray -> item
+            is Throwable -> throw item
+            else -> null
+        }
+
+        /** No more audio is taken; what was taken can still be read with [next]. */
+        fun stop() = stopped.set(true)
+
+        /** Ends the reading thread, so that the audio source can be closed. */
+        fun close() {
+            stopped.set(true)
+            reader.join(1000)
+        }
+    }
+
     /** Notes a step that held recognition up. Only what took how long: never anything that was said. */
     private fun logIfSlow(step: String, startedAt: Long) {
         val took = SystemClock.elapsedRealtime() - startedAt
@@ -256,14 +302,17 @@ class VoiceTyping(
 
     companion object {
         private const val TAG = "VoiceTyping"
+        private const val CHUNK_SAMPLES = TinyAsr.SAMPLE_RATE / 10   // 100 ms
+        private val END = Any()
         private val ENGINE = Any()
 
         // Dictation ends by itself: sooner once something was said (the speaker has finished), later when nothing
         // was (they may still be thinking).
-        // While a sentence is spoken the library reads all of it again every 0.3 s, which takes longer the longer the
-        // sentence gets; on a mid-range phone a long sentence then falls behind the speaker and the text stalls until
-        // the next pause. Its low-CPU mode does this half as often (measured: about half the work), so live text
-        // comes every 0.6 s. The beam stays at the library's default: a narrower one saves less and costs accuracy.
+        // While a sentence is spoken the library works all of it out again from time to time, and once more when it
+        // ends; each such pass takes longer the longer the sentence is. Measured on a Snapdragon 845 phone with a
+        // 10 s sentence: passes of 0.3 to 2 s while speaking and up to 5 s at its end, so text arrives in bursts there.
+        // Low-CPU mode makes fewer of those passes mid-sentence (4, not 6 or 7) for about the same total work; a
+        // narrower beam changed nothing measurable, so it stays at the library's default.
         private const val BEAM = 0
         private const val LOW_CPU = true
         // A step that takes this long for 100 ms of audio is worth a line in the log.

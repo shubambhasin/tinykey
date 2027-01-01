@@ -25,17 +25,38 @@ static jbyteArray to_bytes(JNIEnv *env, const char *json) {
     return bytes;
 }
 
+/* How fast core `cpu` is, compared with the phone's others: its cpu_capacity, or on older kernels that lack it
+ * (Linux 4.9, e.g. Snapdragon 845 phones) its highest clock speed. -1 when there is no such core. */
+static int core_speed(int cpu) {
+    static const char *const sources[] = {
+            "/sys/devices/system/cpu/cpu%d/cpu_capacity",
+            "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq",
+    };
+    char path[96];
+    snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d", cpu);
+    FILE *core = fopen(path, "r");
+    if (core == NULL) return -1;
+    fclose(core);
+    for (size_t i = 0; i < sizeof sources / sizeof sources[0]; i++) {
+        snprintf(path, sizeof path, sources[i], cpu);
+        FILE *file = fopen(path, "r");
+        if (file == NULL) continue;
+        int speed = 0;
+        int read = fscanf(file, "%d", &speed);
+        fclose(file);
+        if (read == 1 && speed > 0) return speed;
+    }
+    return 0;   /* the core exists, its speed is unknown */
+}
+
 /* Pins the calling thread to the phone's fastest cores and returns how many there are (0: unknown, not pinned).
- * The library is fastest on those cores alone; from the recipe in tinyasr.h. */
+ * The library is fastest on those cores alone; from the recipe in tinyasr.h, which reads cpu_capacity only and
+ * does not look at what the app is allowed. Returns the fast cores this thread may run on. */
 JNIEXPORT jint JNICALL VOICE(nativePinToBigCores)(JNIEnv *env, jclass type) {
     int capacity[CPU_SETSIZE], count = 0, highest = 0, big = 0;
     for (; count < CPU_SETSIZE; count++) {
-        char path[64];
-        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpu_capacity", count);
-        FILE *file = fopen(path, "r");
-        if (file == NULL) break;
-        if (fscanf(file, "%d", &capacity[count]) != 1) capacity[count] = 0;
-        fclose(file);
+        capacity[count] = core_speed(count);
+        if (capacity[count] < 0) break;
         if (capacity[count] > highest) highest = capacity[count];
     }
     cpu_set_t set;
@@ -46,8 +67,18 @@ JNIEXPORT jint JNICALL VOICE(nativePinToBigCores)(JNIEnv *env, jclass type) {
             big++;
         }
     }
-    if (big > 0) sched_setaffinity(0, sizeof set, &set);
-    return big;
+    if (big == 0) return 0;
+    sched_setaffinity(0, sizeof set, &set);
+    /* Android may keep some of those cores from the app (a screen that is off, battery saver): count the ones it
+     * really got, so that the library does not start more threads than there are cores for them. */
+    cpu_set_t allowed;
+    CPU_ZERO(&allowed);
+    if (sched_getaffinity(0, sizeof allowed, &allowed) != 0) return big;
+    int usable = 0;
+    for (int i = 0; i < count; i++) {
+        if (CPU_ISSET(i, &set) && CPU_ISSET(i, &allowed)) usable++;
+    }
+    return usable > 0 ? usable : big;
 }
 
 JNIEXPORT jlong JNICALL VOICE(nativeLoad)(JNIEnv *env, jclass type, jstring modelPath, jstring voiceDetectorPath,
