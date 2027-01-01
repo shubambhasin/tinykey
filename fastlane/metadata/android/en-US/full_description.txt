@@ -1,11 +1,10 @@
-TinyKey is a keyboard with voice typing that runs entirely on your phone. What you say and type never leaves the device, and dictation works offline. The internet is used only to download a voice language when you ask for one.
+TinyKey is a keyboard with voice typing that runs entirely on your phone. Tap the mic and talk: words appear as you speak, with punctuation and capital letters. What you say and type never leaves the device, and dictation works with no connection at all.
 
-Features:
-<ul>
-  <li>Offline voice typing: words appear as you speak, with punctuation and capital letters</li>
-  <li>94 languages and script variants: English, Russian and Ukrainian included, the rest (Hindi among them) a one-time download each</li>
-  <li>A separate-key look in light and dark</li>
-  <li>Emoji, clipboard history, themes, autocorrect, one-handed and split modes, and many more settings</li>
-</ul>
+• Offline voice typing in 94 languages and script variants. English, Russian and Ukrainian are included; any other, Hindi among them, is a one-time download of about 35 MB.
+• Hindi the way people type it: type "namaste" on English letters and get नमस्ते.
+• Spoken commands in English and Hindi, such as "new line" and "delete that".
+• You decide when it goes online. The internet is used only to download a voice language you ask for, and a switch turns even that off.
+• No account, no ads, no analytics.
+• Emoji, clipboard history, themes, autocorrect, one-handed and split modes, and many more settings.
 
-TinyKey is a fork of HeliBoard, an open-source keyboard based on AOSP / OpenBoard, and uses TinyASR for speech recognition. It is not affiliated with the HeliBoard project. TinyKey is open source under GPL-3.0.
+TinyKey is open source under GPL-3.0. It is a fork of HeliBoard, an open-source keyboard based on AOSP / OpenBoard, and uses TinyASR for speech recognition. It is not affiliated with the HeliBoard project.

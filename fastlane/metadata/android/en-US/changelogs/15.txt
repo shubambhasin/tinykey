@@ -1,0 +1,3 @@
+Dictation keeps moving in long sentences: a long sentence is closed at a short pause and finished in the background while recognition carries on.
+New listening panel and settings design.
+Voice screens translated into 16 languages.

@@ -1,1 +1,1 @@
-Keyboard with offline voice typing, built on HeliBoard
+Private voice typing keyboard. Works offline; nothing leaves your phone.
