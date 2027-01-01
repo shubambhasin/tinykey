@@ -15,25 +15,46 @@ to releases (0.5.0 to 0.5.2 carried it).
 
 ## F-Droid
 
-F-Droid builds apps from source on its own servers and signs them itself, so it needs a recipe, not an APK.
+F-Droid builds apps from source on its own servers and signs them itself, so it needs a recipe, not an APK. An
+F-Droid copy and a GitHub or Play copy are signed with different keys and cannot update each other.
 
-Ready in this repository:
-- `fastlane/metadata/android/en-US/`: title, short and full description, icon, banner and screenshots, in the
-  layout F-Droid reads.
-- The offline build has no network use and needs no anti-feature label.
+### Ready in this repository
 
-To consider before applying:
-- F-Droid builds everything from source and does not accept prebuilt binaries. `app/src/main/jni/voice/prebuilt/`
-  holds the TinyASR library prebuilt, so the recipe must build it from the TinyASR source with Rust instead
-  (`TINYKEY.md`, "Rebuilding the speech library"), or the request will be refused.
-- The regular build downloads models from Hugging Face. F-Droid may label that "Non-Free Network Services", or ask
-  for the offline build to be the one it ships.
-- The bundled speech model is a binary without a source form in the usual sense. Its licence is Apache-2.0, which
-  F-Droid accepts, but reviewers may ask about it.
+- The recipe to submit: `fdroid/metadata/org.tinykey.keyboard.yml`, and the definition of the speech library's
+  source it refers to, `fdroid/srclibs/tinyasr.yml`.
+- `tools/voice_library/build_from_source.sh`: builds the speech library from its source. F-Droid does not accept
+  prebuilt binaries, so the recipe deletes `app/src/main/jni/voice/prebuilt/` and runs this script on F-Droid's own
+  checkout of tinyasr. The script was run on a Mac from a fresh download, twice from different folders with the same
+  bytes as a result, and the app built with its output passes the device tests.
+- `fastlane/metadata/android/en-US/`: title, descriptions, icon, banner, screenshots and changelog, in the layout
+  F-Droid reads.
 
-To apply (needs a GitLab account): fork <https://gitlab.com/fdroid/fdroiddata>, add
-`metadata/org.tinykey.keyboard.yml` following <https://f-droid.org/docs/Build_Metadata_Reference/>, and open a merge
-request. Review usually takes a few weeks.
+### Not tested
+
+The recipe itself has never been run: that needs F-Droid's build server (`fdroid build`, Linux). Its syntax was
+checked and it follows the recipes of HeliBoard and of other apps that build Rust. The parts most likely to need a
+correction from a reviewer: the `rm` path, how Rust is installed (`apt-get install rustup`, then a pinned version),
+and the Java version of the build server.
+
+### What a reviewer may raise
+
+- Voice languages are downloaded from Hugging Face, which is not free software as a service. TinyKey works without
+  it (three languages are included, and others can be added from files), so it should need no anti-feature label,
+  but the reviewers decide. The `offline` build type, which has no internet permission, is there if they ask for it.
+- The bundled speech model is a binary with no source form in the usual sense. Its licence is Apache-2.0.
+- tinyasr's repository also holds the model files, so its checkout is about 40 MB.
+
+### To apply (needs a GitLab account)
+
+1. Fork <https://gitlab.com/fdroid/fdroiddata>.
+2. Copy `fdroid/metadata/org.tinykey.keyboard.yml` to its `metadata/` and `fdroid/srclibs/tinyasr.yml` to its
+   `srclibs/`.
+3. Open a merge request and answer the checklist in its template. The pipeline builds the app; fix what it reports
+   (in this repository if the script is at fault, in the recipe otherwise).
+4. A volunteer reviews it. This usually takes a few weeks.
+
+For each later version: tag it `v<version>` here, and F-Droid's update check adds the build by itself
+(`AutoUpdateMode: Version`), reusing the newest build entry.
 
 ## Google Play
 
