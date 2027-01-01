@@ -1,3 +1,21 @@
+# TinyKey
+
+An Android keyboard with voice typing that runs entirely on the phone. Nothing you say or type leaves the device:
+the app has no internet permission, so dictation works offline.
+
+- **Voice typing** in English and Hindi (also Russian, Ukrainian, Marathi and Urdu), with live text as you speak
+- **Separate-key look** in light and dark
+- Emoji, clipboard history, themes, autocorrect and the rest of what HeliBoard offers
+
+Download the latest APK from [Releases](https://github.com/shubambhasin/tinykey/releases). It needs a 64-bit Android
+phone. See [TINYKEY.md](TINYKEY.md) for how it is built and where the voice typing code is.
+
+TinyKey is built on [HeliBoard](https://github.com/HeliBorg/HeliBoard) (GPL-3.0) and uses
+[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache-2.0) for speech recognition. HeliBoard's own
+readme follows; where it says HeliBoard, the same applies to TinyKey unless TINYKEY.md says otherwise.
+
+---
+
 # HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
