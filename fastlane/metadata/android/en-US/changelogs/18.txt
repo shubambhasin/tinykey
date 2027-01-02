@@ -1,0 +1,2 @@
+Spoken commands said near the end of a dictation ("delete that", "stop listening") are now acted on.
+Voice typing now runs on the TinyKey Speech library, the same engine taken out of the keyboard so that other apps can use it. Languages you downloaded are kept.
