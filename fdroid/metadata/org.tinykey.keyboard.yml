@@ -12,9 +12,9 @@ RepoType: git
 Repo: https://github.com/shubambhasin/tinykey.git
 
 Builds:
-  - versionName: 0.5.10
-    versionCode: 16
-    commit: 85a69ace6ddc92c6be1a5864c97e83cd280581a6
+  - versionName: 0.5.11
+    versionCode: 17
+    commit: 53c98a3c3bf10b79ea188734dbdcca0f279f87eb
     subdir: app
     sudo:
       - apt-get update
@@ -33,5 +33,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[\d.]+$
-CurrentVersion: 0.5.10
-CurrentVersionCode: 16
+CurrentVersion: 0.5.11
+CurrentVersionCode: 17
