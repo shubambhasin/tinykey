@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalButton
@@ -32,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -101,6 +104,21 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
         .filter { language -> search.isBlank() || listOf(language.localizedLabel, language.label, language.displayName).any { it.contains(search.trim(), ignoreCase = true) } }
         .sortedWith(compareBy({ it.code != wantedCode }, { it !in installed }, { it.localizedLabel }))
 
+    // A language moves up to the ones on the phone when its download finishes, which can take its row out of view.
+    val list = rememberLazyListState()
+    var followedCode by remember { mutableStateOf<String?>(null) }   // the language whose Download was pressed last
+    LaunchedEffect(installed) {
+        val row = shown.indexOfFirst { it.code == followedCode && it in installed }
+        if (row < 0) return@LaunchedEffect
+        followedCode = null
+        withFrameNanos { }   // the list is laid out in its new order only after this frame
+        val view = list.layoutInfo
+        val isInView = view.visibleItemsInfo.any {
+            it.index == row && it.offset >= view.viewportStartOffset && it.offset + it.size <= view.viewportEndOffset
+        }
+        if (!isInView) list.animateScrollToItem(row)
+    }
+
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.voice_languages_title), style = MaterialTheme.typography.headlineMedium)
@@ -145,7 +163,8 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
             )
         }
         LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            state = list,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             items(shown, key = { it.code }) { language ->
@@ -156,7 +175,10 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
                     isBundled = files.isBundled(language),
                     download = downloads[language.modelFile],
                     canDownload = internetAllowed,
-                    onDownload = { VoiceModelDownloads.start(context, catalog.download(language)) },
+                    onDownload = {
+                        followedCode = language.code
+                        VoiceModelDownloads.start(context, catalog.download(language))
+                    },
                     onCancel = { VoiceModelDownloads.cancel(language.modelFile) },
                     onDelete = {
                         files.delete(language)
