@@ -89,7 +89,7 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
         if (uri == null) return@rememberLauncherForActivityResult
         importMessage = context.getString(R.string.voice_import_working)
         thread(name = "VoiceModelImport") {
-            val installedFile = VoiceModelDownloads.importFile(context.applicationContext, uri, catalog)
+            val installedFile = VoiceModelDownloads.importFile(context.applicationContext, uri)
             val names = catalog.languages.filter { it.modelFile == installedFile }.joinToString(", ") { it.localizedLabel }
             importMessage = if (installedFile == null) context.getString(R.string.voice_import_rejected)
                 else context.getString(R.string.voice_import_done, names)
@@ -170,14 +170,14 @@ private fun VoiceLanguagesScreen(wantedCode: String?) {
             items(shown, key = { it.code }) { language ->
                 LanguageRow(
                     language = language,
-                    packedBytes = catalog.download(language).packedBytes,
+                    packedBytes = language.downloadBytes,
                     isInstalled = language in installed,
                     isBundled = files.isBundled(language),
                     download = downloads[language.modelFile],
                     canDownload = internetAllowed,
                     onDownload = {
                         followedCode = language.code
-                        VoiceModelDownloads.start(context, catalog.download(language))
+                        VoiceModelDownloads.start(context, language)
                     },
                     onCancel = { VoiceModelDownloads.cancel(language.modelFile) },
                     onDelete = {

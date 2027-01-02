@@ -3,10 +3,13 @@ package helium314.keyboard.voice
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import helium314.keyboard.latin.R
 import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tinykey.speech.AudioInterrupted
+import org.tinykey.speech.AudioSource
+import org.tinykey.speech.Interruption
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
@@ -60,7 +63,7 @@ class VoiceTypingDeviceTest {
      * Recorded speech, then silence for as long as it is read. The silence comes in real time; the speech as fast
      * as it is read, unless [paced].
      */
-    private inner class Recording(asset: String?, private val paced: Boolean = false) : VoiceAudioSource {
+    private inner class Recording(asset: String?, private val paced: Boolean = false) : AudioSource {
         private val samples: ShortArray = if (asset == null) ShortArray(0) else {
             val bytes = instrumentation.context.assets.open(asset).use { it.readBytes() }
             ShortArray(bytes.size / 2).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }
@@ -84,7 +87,7 @@ class VoiceTypingDeviceTest {
     }
 
     private fun dictate(
-        source: VoiceAudioSource, language: VoiceLanguage, alternatives: List<VoiceLanguage> = emptyList(),
+        source: AudioSource, language: VoiceLanguage, alternatives: List<VoiceLanguage> = emptyList(),
         closeSentenceAfterMs: Long? = null,
     ): Heard {
         val heard = Heard()
@@ -164,13 +167,37 @@ class VoiceTypingDeviceTest {
     }
 
     @Test fun losingTheMicrophoneEndsDictationCleanly() {
-        val taken = object : VoiceAudioSource {
+        val taken = object : AudioSource {
             override val needsMicrophonePermission = false
             override fun open() = Unit
             override fun close() = Unit
-            override fun read(chunk: ShortArray): Int = throw VoiceInterrupted(R.string.voice_typing_microphone_taken)
+            override fun read(chunk: ShortArray): Int = throw AudioInterrupted(Interruption.MICROPHONE_TAKEN)
         }
         val heard = dictate(taken, english)
         assertEquals("", heard.text.toString())
+    }
+
+    /**
+     * Up to 0.5.11 the keyboard kept its models in files/voice. A download found there still counts after the
+     * update, and the old folder with its copies of the bundled files is gone.
+     */
+    @Test fun modelsDownloadedByAnEarlierVersionAreKept() {
+        val context = instrumentation.targetContext
+        val tamil = catalog.ofCode("ta")!!
+        Assume.assumeTrue("Tamil is on this device already", !VoiceModelFiles(context).isInstalled(tamil))
+        val old = File(context.filesDir, "voice").apply { mkdirs() }
+        File(old, tamil.modelFile).writeText("a model an earlier version downloaded")
+        File(old, english.modelFile).writeText("the old copy of the model that comes inside the app")
+        File(old, "silero_vad.onnx").writeText("the old copy of the voice detector")
+        try {
+            val files = VoiceModelFiles(context)
+            assertTrue(files.isInstalled(tamil), "the download was lost")
+            assertTrue(!files.isBundled(tamil))
+            assertTrue(files.isInstalled(english) && files.isBundled(english))
+            assertTrue(!old.exists(), "the old folder is still there")
+        } finally {
+            VoiceModelFiles(context).delete(tamil)
+        }
+        assertTrue(!VoiceModelFiles(context).isInstalled(tamil))
     }
 }

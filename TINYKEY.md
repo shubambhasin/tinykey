@@ -14,9 +14,9 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 - **Languages.** Dictation starts in the keyboard's language. English, Russian and Ukrainian share one model; Hindi,
   Marathi and Urdu share another. When several dictation languages are turned on as keyboards, tinylid listens to
   the first seconds and dictation restarts in the right one, replaying what was said. The Hindi keyboard is on by default only where the phone is set to Hindi or to India.
-- **Languages on demand.** Only the English/Russian/Ukrainian model ships in the app. `assets/voice/catalog.json`
-  (built by `tools/voice_catalog`) lists every other language with the size and SHA-256 of its model at one fixed
-  revision of the TinyASR repository. `voice/VoiceModelDownloads.kt` is the only code that touches the network: it
+- **Languages on demand.** Only the English/Russian/Ukrainian model ships in the app. The speech library's catalog
+  lists every other language with the size and SHA-256 of its model at one fixed revision of the TinyASR
+  repository. Downloads go through `voice/VoiceModelDownloads.kt`, the app's only use of the network: the library
   fetches a model the user asked for from Hugging Face and keeps it only if size and checksum match. The settings
   screen "Voice typing languages" downloads and removes them; pressing the mic for a language that is not on the
   phone opens it.
@@ -49,17 +49,23 @@ Licensed under GPL-3.0, like HeliBoard. TinyASR and its models are Apache-2.0.
 
 | Path | What it holds |
 | --- | --- |
-| `app/src/main/java/helium314/keyboard/voice/` | Microphone capture, the recognition thread, language check, commands, text insertion, the listening panel |
-| `app/src/main/jni/voice/tinyasr_jni.c` | JNI bridge to the library |
-| `app/src/main/jni/voice/prebuilt/<abi>/libtinyasr.a` | The TinyASR library, prebuilt per processor type |
-| `app/src/main/assets/voice/` | The bundled speech model, the voice-activity detector, the language-ID model and the language catalog |
+| `app/src/main/java/helium314/keyboard/voice/` | What is the keyboard's own: commands, text insertion, the listening panel, the languages screen, and thin wrappers that give the library's types the keyboard's names |
+| [TinyKey Speech](https://github.com/shubambhasin/tinykey-speech) (a dependency in `app/build.gradle.kts`) | Microphone capture, the recognition thread, closing long sentences, the language check, the language catalog and model downloads, the JNI bridge and the TinyASR library |
+| `app/src/main/assets/voice/` | The bundled speech model |
+
+The engine was written in this repository and moved out in January 2027, so that other apps can use it; the
+keyboard now takes it as a library (Apache-2.0), built by JitPack from a tag of that repository. A fix to
+recognition, capture or downloads is made there, released as a new tag, and picked up here by raising the version
+in `app/build.gradle.kts`. Models downloaded by versions up to 0.5.11, which kept them in `files/voice`, are moved
+to the library's folder the first time voice typing is used (`VoiceModelFiles`).
 
 The hooks into HeliBoard itself are small: `LatinIME.java` (mic key, cursor updates while dictating),
 `SuggestionStripView.kt` (mic colour and meter), `InputAttributes.java` (the mic key is always available).
 
 ## Tests
 
-Unit tests, on the computer (voice commands, the library's JSON, Hindi transliteration):
+Unit tests, on the computer (voice commands, Hindi transliteration; the speech engine's own tests are in the
+TinyKey Speech repository):
 
 ```bash
 ./gradlew testDebugNoMinifyUnitTest --tests 'helium314.keyboard.voice.*' --tests 'helium314.keyboard.event.HindiTransliteratorTest'
@@ -100,27 +106,12 @@ adb shell am instrument -w org.tinykey.keyboard.debug.test/androidx.test.runner.
 The APK lands in `app/build/outputs/apk/debug/`. It needs the Android SDK and NDK 28.0.13004108 (Gradle installs the
 NDK itself once the SDK licences are accepted).
 
-## Rebuilding the speech library
+## The speech library and the dictation languages
 
-`libtinyasr.a` is [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) at the commit named in
-`tools/voice_library/TINYASR_COMMIT`, built with Rust. The copies in `app/src/main/jni/voice/prebuilt/` are what this
-script makes, with Rust 1.101.0:
+The TinyASR library (`libtinyasr.a`), its JNI bridge and the language catalog are built in the
+[TinyKey Speech](https://github.com/shubambhasin/tinykey-speech) repository: see its README for
+`tools/build_speech_library.sh` (builds the library from TinyASR's source at a pinned commit, reproducibly) and
+`tools/make_catalog.py` (rebuilds the catalog from a revision of the model repository).
 
-```bash
-tools/voice_library/build_from_source.sh
-```
-
-It fetches that commit, checks that the library's headers are the ones the JNI bridge was written against, and builds
-for `arm64-v8a` and `x86_64`. It needs cargo and the Rust standard library for the two targets
-(`rustup target add aarch64-linux-android x86_64-linux-android`); tinyasr has no dependencies and a static library
-needs no NDK linker. Local paths are kept out of the result, so two builds with the same Rust version are the same
-file, byte for byte: that was checked by building from two different folders.
-
-To move to a newer tinyasr: put its commit in `TINYASR_COMMIT`, copy its `include/tinyasr.h` and `include/tinylid.h`
-to `app/src/main/jni/voice/`, adapt `tinyasr_jni.c` if the API changed, and run the script.
-
-## Updating the dictation languages
-
-`python3 tools/voice_catalog/make_catalog.py <languages.json> [revision]` rebuilds the catalog from a list of
-languages and a revision of the TinyASR repository. To ship a model inside the app instead of offering it as a
-download, unpack its `.tzf.gz` into `app/src/main/assets/voice/`; each adds about 40 MB.
+To ship a model inside the app instead of offering it as a download, unpack its `.tzf.gz` into
+`app/src/main/assets/voice/`; each adds about 40 MB.

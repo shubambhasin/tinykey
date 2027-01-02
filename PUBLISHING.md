@@ -18,7 +18,19 @@ to releases (0.5.0 to 0.5.2 carried it).
 F-Droid builds apps from source on its own servers and signs them itself, so it needs a recipe, not an APK. An
 F-Droid copy and a GitHub or Play copy are signed with different keys and cannot update each other.
 
-### Ready in this repository
+### Changed after 0.5.11: the recipe needs an update before the next version
+
+From the version after 0.5.11 the keyboard takes its speech engine from the TinyKey Speech library, which JitPack
+builds from a tag of <https://github.com/shubambhasin/tinykey-speech>. The recipe and script described below build
+0.5.11 and no longer fit later versions: `tools/voice_library/` and `app/src/main/jni/voice/` are gone from this
+repository. For a later version the recipe becomes a plain Gradle build (no `srclibs`, `rm`, Rust or `build` line).
+
+Open question for F-Droid's reviewers, not answered yet: the library arrives as a binary from JitPack with native
+code inside. HeliBoard already takes one dependency from JitPack, so the repository is accepted, but a reviewer may
+want the speech library built from source instead. That is possible: its repository has the same build script, and
+the recipe could take it as a source library. Do this only if they ask.
+
+### Ready in this repository (for 0.5.11)
 
 - The recipe to submit: `fdroid/metadata/org.tinykey.keyboard.yml`, and the definition of the speech library's
   source it refers to, `fdroid/srclibs/tinyasr.yml`.

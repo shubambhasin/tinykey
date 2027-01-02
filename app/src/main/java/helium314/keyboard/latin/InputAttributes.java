@@ -12,7 +12,6 @@ import android.view.inputmethod.EditorInfo;
 
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.compat.AppWorkarounds;
-import helium314.keyboard.voice.TinyAsr;
 import helium314.keyboard.latin.utils.Log;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 
@@ -23,6 +22,8 @@ import static helium314.keyboard.latin.common.Constants.ImeOption.NO_FLOATING_GE
 import static helium314.keyboard.latin.common.Constants.ImeOption.NO_MICROPHONE;
 
 import androidx.annotation.NonNull;
+
+import org.tinykey.speech.Dictation;
 
 /**
  * Class to hold attributes of the input field.
@@ -102,7 +103,7 @@ public final class InputAttributes {
         final boolean noMicrophone = mIsPasswordField
                 || InputTypeUtils.isEmailVariation(variation)
                 || hasNoMicrophoneKeyOption()
-                || !TinyAsr.INSTANCE.isAvailable(); // voice typing is built in; it only needs a 64-bit phone
+                || !Dictation.isSupported(); // voice typing is built in; it only needs a 64-bit phone
         mShouldShowVoiceInputKey = !noMicrophone;
 
         mDisableGestureFloatingPreviewText = InputAttributes.inPrivateImeOptions(

@@ -104,21 +104,3 @@ include $(LOCAL_PATH)/CleanupNativeFileList.mk
 
 #################### Unit test on target environment
 #include $(LOCAL_PATH)/TargetUnitTests.mk
-
-#################### Offline voice typing: the tinyasr speech recognition library and its JNI bridge.
-# tinyasr is built for 64-bit processors only, so 32-bit builds have no voice typing.
-ifneq ($(filter arm64-v8a x86_64,$(TARGET_ARCH_ABI)),)
-include $(CLEAR_VARS)
-LOCAL_MODULE := tinyasr_prebuilt
-LOCAL_SRC_FILES := voice/prebuilt/$(TARGET_ARCH_ABI)/libtinyasr.a
-include $(PREBUILT_STATIC_LIBRARY)
-
-include $(CLEAR_VARS)
-LOCAL_MODULE := libjni_voice
-LOCAL_SRC_FILES := voice/tinyasr_jni.c
-LOCAL_C_INCLUDES := $(LOCAL_PATH)/voice
-LOCAL_STATIC_LIBRARIES := tinyasr_prebuilt
-LOCAL_LDLIBS := -llog -ldl -lm
-LOCAL_LDFLAGS += -Wl,--build-id=none
-include $(BUILD_SHARED_LIBRARY)
-endif

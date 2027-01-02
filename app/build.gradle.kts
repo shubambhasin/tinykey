@@ -149,6 +149,10 @@ dependencies {
     implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 
+    // speech recognition, the language catalog and model downloads for voice typing (this keyboard's own engine,
+    // published as a library; built by JitPack from the tag of https://github.com/shubambhasin/tinykey-speech)
+    implementation("com.github.shubambhasin:tinykey-speech:v0.2.1")
+
     // kotlin
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
