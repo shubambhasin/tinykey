@@ -1,0 +1,1 @@
+The list of voice typing languages now scrolls to a language when its download finishes, so the row you tapped stays in view.
