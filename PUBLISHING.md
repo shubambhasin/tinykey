@@ -26,8 +26,9 @@ builds from a tag of <https://github.com/shubambhasin/tinykey-speech>. The recip
 `app/src/main/jni/voice/` is gone from this repository. And it never could have worked: the script it runs,
 `tools/voice_library/build_from_source.sh`, was not committed (this repository ignores `*.sh` files), so it is
 missing from those tags. The script now lives, committed, in the library's repository as
-`tools/build_speech_library.sh`. For the next version the recipe becomes a plain Gradle build (no `srclibs`, `rm`,
-Rust or `build` line); write it when that version is tagged.
+`tools/build_speech_library.sh`. The recipe in `fdroid/metadata/org.tinykey.keyboard.yml` is now the one for 0.5.12:
+a plain Gradle build with no `srclibs`, `rm`, Rust or `build` line. Like the old one, it has never been run on
+F-Droid's build server.
 
 Open question for F-Droid's reviewers, not answered yet: the library arrives as a binary from JitPack with native
 code inside. HeliBoard already takes one dependency from JitPack, so the repository is accepted, but a reviewer may
@@ -63,8 +64,7 @@ and the Java version of the build server.
 ### To apply (needs a GitLab account)
 
 1. Fork <https://gitlab.com/fdroid/fdroiddata>.
-2. Copy `fdroid/metadata/org.tinykey.keyboard.yml` to its `metadata/` and `fdroid/srclibs/tinyasr.yml` to its
-   `srclibs/`.
+2. Copy `fdroid/metadata/org.tinykey.keyboard.yml` to its `metadata/`.
 3. Open a merge request and answer the checklist in its template. The pipeline builds the app; fix what it reports
    (in this repository if the script is at fault, in the recipe otherwise).
 4. A volunteer reviews it. This usually takes a few weeks.
